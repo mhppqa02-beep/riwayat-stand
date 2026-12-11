@@ -75,6 +75,7 @@ function toDate(v){const s=isoDate(v);const m=String(s).match(/^(\d{4})-(\d{2})-
 const fd=d=>d?d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear():'—';
 const fdv=v=>fd(toDate(v));
 const today=()=>isoDate(new Date());
+const p2=n=>String(n).padStart(2,'0'),jamNow=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())},fdt=d=>d?fd(d)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()):'—';
 /* Kode stand diketik oleh SV (tanpa MD). Dirapikan agar sama dengan kode di Riwayat Stand:
    Wilayah & Block = angka tanpa nol di depan (1), Unit & Comp = 2 digit (01, 03), Stand = huruf + 4 digit (A0002). */
 function np(v,k){let s=String(v??'').trim().toUpperCase().replace(/\s+/g,'');if(!s)return '';
@@ -94,7 +95,7 @@ async function loadQueue(){try{QUEUE=(await idbGet('queue'))||[]}catch(e){QUEUE=
 const saveQueue=()=>idbSet('queue',QUEUE);
 let SCR='';
 function homeView(){SCR='home';F=null;$('fbar').hidden=true;meta();
- const it=x=>{const r=x.rec;return '<button class="it" type="button" data-q="'+esc(x.id)+'"><span class="note">'+esc(locTxt(r))+'</span><br><b>Comp '+esc(np(r.c,'c')||'?')+' · '+esc(np(r.s,'s')||'?')+'</b> <span class="chip '+(x.st==='terkirim'?'s':'d')+'">'+(x.st==='draf'?'Draf':x.st==='antri'?'Menunggu sinyal':'Terkirim')+'</span><br><span class="note">'+esc(r.key||'kode belum lengkap')+' · Kunjungan '+esc(fdv(r.tgl))+' · '+((r.foto||[]).length)+' foto</span></button>'};
+ const it=x=>{const r=x.rec;return '<button class="it" type="button" data-q="'+esc(x.id)+'"><span class="note">'+esc(locTxt(r))+'</span><br><b>Comp '+esc(np(r.c,'c')||'?')+' · '+esc(np(r.s,'s')||'?')+'</b> <span class="chip '+(x.st==='terkirim'?'s':'d')+'">'+(x.st==='draf'?'Draf':x.st==='antri'?'Menunggu sinyal':'Terkirim')+'</span><br><span class="note">'+esc(r.key||'kode belum lengkap')+' · Kunjungan '+esc(fdv(r.tgl))+(r.jam?' '+esc(r.jam):'')+' · '+((r.foto||[]).length)+' foto</span></button>'};
  const open=QUEUE.filter(x=>x.st!=='terkirim'),sent=QUEUE.filter(x=>x.st==='terkirim');
  $('main').innerHTML=
   '<button class="btn p w" type="button" id="newBtn">+ Laporan baru</button>'+
@@ -112,7 +113,7 @@ async function mdDownload(){const s=getSession(),m=$('mdMsg');if(!navigator.onLi
   for(let i=0;i<ix.chunks.length;i++){m.textContent='Mengunduh '+(i+1)+'/'+ix.chunks.length+'…';const j=await api({a:'get',token:s.token,id:ix.chunks[i].id});if(!j.rows)throw new Error('Data rusak: '+ix.chunks[i].id);
    const c={};j.cols.forEach((k,x)=>c[k]=x);const g=k=>row=>c[k]==null?'':String(row[c[k]]??'').trim();
    for(const row of j.rows){const o={w:g('w')(row),u:g('u')(row),b:g('b')(row),c:g('c')(row),s:g('s')(row)};if(!['w','u','b','c','s'].every(k=>np(o[k],k)))continue;
-    const un=unitId(o),key=standKey(o),x={umur:g('umur')(row),luas:g('luas')(row),sp:g('sp')(row),bibit:g('bibit')(row),soil:g('soil')(row),bapT:isoDate(g('bapT')(row))||'',tgl:isoDate(g('tgl')(row))||''};
+    const un=unitId(o),key=standKey(o),x={umur:g('umur')(row),luas:g('luas')(row),sp:g('sp')(row),bibit:String(g('bibit')(row)||'').replace(/\s+/g,' ').trim(),soil:g('soil')(row),bapT:isoDate(g('bapT')(row))||'',tgl:isoDate(g('tgl')(row))||''};
     ['bibit','soil','sp'].forEach(k=>{if(x[k])opt[k].add(x[k])});((per[un]=per[un]||{})[key]=per[un][key]||[]).push(x);n++}}
   let st=0;for(const un in per){for(const k in per[un]){per[un][k].sort((a,b)=>b.tgl.localeCompare(a.tgl));st++}}
   for(const k of await idbKeys())if(String(k).startsWith('md:'))await idbDel(k);for(const un in per)await idbSet('md:'+un,per[un]);
@@ -138,7 +139,7 @@ function utm(lat,lon){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep=e
 const gpsTxt=g=>g?Number(g.lat).toFixed(6)+', '+Number(g.lon).toFixed(6)+' · UTM '+utm(Number(g.lat),Number(g.lon))+(g.acc!=null?' (±'+Math.round(g.acc)+' m)':''):'Belum diambil';
 
 /* ---------- Formulir ---------- */
-function newRec(){const s=getSession()||{};return {id:'SV'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase(),tgl:today(),nama:localStorage.getItem('sv_nama')||'',login:s.id||'',ans:{},foto:[],gps:null}}
+function newRec(){const s=getSession()||{};return {id:'SV'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase(),tgl:today(),jam:jamNow(),nama:localStorage.getItem('sv_nama')||'',login:s.id||'',ans:{},foto:[],gps:null}}
 const uq=(arr,f,l)=>{const m=new Map();arr.forEach(x=>{if(!m.has(f(x)))m.set(f(x),l(x))});return [...m].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true}))};
 const op=(lab,items,val)=>'<option value="">'+lab+'</option>'+items.map(([v,l])=>'<option value="'+esc(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(l)+'</option>').join('');
 const SID=[['w','Wilayah'],['u','Unit'],['b','Block'],['c','Comp','03'],['s','Stand','A0002']];
@@ -153,7 +154,7 @@ function namaHtml(){const r=F.rec,L=SUPERVISOR[r.w]||[...new Set(Object.values(S
 const locTxt=r=>{if(!r.w)return 'Wilayah/Unit/Block belum dipilih';setNames(r);return 'Wil '+np(r.w,'w')+' '+(r.wn||'')+' › Unit '+np(r.u,'u')+' '+(r.un||'')+' › Block '+np(r.b,'b')+' '+(r.bn||'')};
 function setNames(r){const W=DAFTAR.find(x=>x.w===r.w),U=W&&W.unit.find(x=>x.u===r.u),B=U&&U.block.find(x=>x.b===r.b);r.wn=W?W.wn:'';r.un=U?U.un:'';r.bn=B?B.bn:''}
 function kodeHtml(){const r=F.rec,ok=['w','u','b','c','s'].every(k=>np(r[k],k));if(r.w)setNames(r);return ok?'Kode stand: <b>'+esc(standKey(r))+'</b><br>'+esc(locTxt(r))+' › Comp '+esc(np(r.c,'c'))+' · '+esc(np(r.s,'s'))+'<br><span class="note">Harus sama dengan kode di Riwayat Stand (Wilayah-Unit-Block-Comp-Stand).</span>':'<span class="note">Isi Wilayah, Unit, Block, Comp dan Stand.</span>'}
-function ddOpts(it,v){const ex=it.opt&&MDINFO&&MDINFO.opt?MDINFO.opt[it.opt]||[]:[];return [...new Set([...it.o,...ex,...(v?[v]:[])])]}
+function ddOpts(it,v){const ex=it.opt&&MDINFO&&MDINFO.opt?MDINFO.opt[it.opt]||[]:[],seen=new Set(),out=[];for(const o of [...it.o,...ex,...(v?[v]:[])]){const k=String(o).replace(/\s+/g,'').toUpperCase();if(!k||seen.has(k))continue;seen.add(k);out.push(o)}return out}
 function detItems(it,sel){const out=[];it.o.forEach((o,i)=>{if((it.none||[]).includes(o)||!sel.includes(o))return;it.det.forEach(d=>out.push({...d,k:it.k+'_'+i+'_'+d.k,of:o}))});return out}
 function detHtml(it){const sel=Array.isArray(F.rec.ans[it.k])?F.rec.ans[it.k]:[];let h='',o0=null;for(const d of detItems(it,sel)){if(d.of!==o0){h+=(o0!==null?'</div>':'')+'<div class="det"><b>'+esc(d.of)+'</b>';o0=d.of}h+=qHtml(d)}return h+(o0!==null?'</div>':'')}
 function mddHtml(it){const a=Array.isArray(F.rec.ans[it.k])?F.rec.ans[it.k]:[];return '<label for="q_'+it.k+'">'+esc(it.l)+' <span class="note">(boleh lebih dari satu)</span></label><select id="q_'+it.k+'" data-mdd="'+esc(it.k)+'">'+selO('+ Tambah dari daftar',it.o.filter(o=>!a.includes(o)).map(o=>[o,o]),'')+'</select><div class="opts" style="margin-top:6px">'+a.map(o=>'<label style="background:var(--a);border-color:var(--a);color:#fff">'+esc(o)+'<button type="button" class="x" data-mddx="'+esc(it.k)+'" data-v="'+esc(o)+'" aria-label="Hapus '+esc(o)+'">×</button></label>').join('')+'</div>'}
@@ -173,6 +174,7 @@ function formView(q){SCR='form';F=q;const r=F.rec;$('fbar').hidden=false;
  let h='<button class="btn" type="button" id="homeBtn">← Daftar laporan</button><p class="note">Tersimpan otomatis di HP ini. Tanpa sinyal pun bisa diisi.</p>'+
  '<div class="card"><h3>Stand & kunjungan</h3><div id="standBox">'+standSel()+'</div>'+
  '<div class="q"><label for="tglIn">Tanggal kunjungan</label><input class="in" type="date" id="tglIn" value="'+esc(r.tgl)+'" max="'+today()+'"></div>'+
+ '<div class="q"><label for="jamIn">Jam kunjungan (jam:menit:detik)</label><input class="in" type="time" step="1" id="jamIn" value="'+esc(r.jam||'')+'"> <button class="btn" type="button" id="jamBtn">Sekarang</button></div>'+
  '<div class="q" id="namaBox">'+namaHtml()+'</div>'+
  '<div class="q"><span class="lb">Lokasi GPS</span><button class="btn" type="button" id="gpsBtn">Ambil GPS</button> <span class="note" id="gpsTxt">'+esc(gpsTxt(r.gps))+'</span></div></div>';
  for(const g of FORM)h+='<div class="card"><h3>'+esc(g.t)+'</h3>'+g.items.map(qHtml).join('')+'</div>';
@@ -185,7 +187,7 @@ function readQ(it,r,fm){const nm='q_'+it.k;
  else{const x=$(nm);if(x)r.ans[it.k]=x.value.trim()}}
 function readForm(){if(!F)return;const r=F.rec;const fm=$('main');
  for(const g of FORM)for(const it of g.items){readQ(it,r,fm);if(it.det)it.o.forEach((o,i)=>it.det.forEach(d=>readQ({...d,k:it.k+'_'+i+'_'+d.k},r,fm)))}
- for(const [k] of SID){const x=$('id_'+k);if(x)r[k]=x.value.trim()}r.key=['w','u','b','c','s'].every(k=>np(r[k],k))?standKey(r):'';if($('kode'))$('kode').innerHTML=kodeHtml();if($('tglIn'))r.tgl=$('tglIn').value;if($('namaIn'))r.nama=$('namaIn').value.trim();
+ for(const [k] of SID){const x=$('id_'+k);if(x)r[k]=x.value.trim()}r.key=['w','u','b','c','s'].every(k=>np(r[k],k))?standKey(r):'';if($('kode'))$('kode').innerHTML=kodeHtml();if($('tglIn'))r.tgl=$('tglIn').value;if($('jamIn')){let j=$('jamIn').value;if(/^\d\d:\d\d$/.test(j))j+=':00';r.jam=j}if($('namaIn'))r.nama=$('namaIn').value.trim();
  fm.querySelectorAll('[data-cap]').forEach(x=>{const f=r.foto.find(f=>f.n===x.dataset.cap);if(f)f.cap=x.value.trim()})}
 let saveT=null;
 function autosave(){clearTimeout(saveT);saveT=setTimeout(async()=>{readForm();if(!F)return;if(!QUEUE.includes(F))QUEUE.unshift(F);try{await saveQueue()}catch(e){$('fmsg').innerHTML='<span class="err">HP penuh? Gagal menyimpan: '+esc(e.message)+'</span>'}},400)}
@@ -196,10 +198,11 @@ async function addFotos(g,files){const G=FOTO.find(x=>x.k===g);readForm();
  $('fotoBox').innerHTML=FOTO.map(fotoHtml).join('');autosave()}
 /* Ubah jawaban menjadi daftar label: jawaban apa adanya (inilah yang dikirim dan ditampilkan) */
 function buildItems(r){const out=[],fv=(it,v)=>{if(Array.isArray(v))v=v.join(', ');v=String(v??'').trim();if(v&&(it.tipe==='angka'||it.tipe==='dropdown')&&it.u)v+=' '+it.u;return v};
+ out.push({g:'Waktu kunjungan',k:'wkt_tgl',l:'Tanggal kunjungan',v:r.tgl||''},{g:'Waktu kunjungan',k:'wkt_jam',l:'Jam kunjungan',v:r.jam||''});
  if(r.gps){const G='Lokasi GPS';out.push({g:G,k:'gps_dd',l:'Koordinat (derajat desimal)',v:Number(r.gps.lat).toFixed(6)+', '+Number(r.gps.lon).toFixed(6)},{g:G,k:'gps_utm',l:'Koordinat UTM (WGS84)',v:utm(Number(r.gps.lat),Number(r.gps.lon))},{g:G,k:'gps_acc',l:'Akurasi GPS',v:r.gps.acc!=null?'±'+Math.round(r.gps.acc)+' m':''})}
  for(const g of FORM)for(const it of g.items){out.push({g:g.t,k:it.k,l:it.l,v:fv(it,r.ans[it.k])});
   if(it.det)for(const d of detItems(it,Array.isArray(r.ans[it.k])?r.ans[it.k]:[]))out.push({g:g.t,k:d.k,l:d.l+' – '+d.of,v:fv(d,r.ans[d.k])})}return out}
-async function finish(){readForm();const r=F.rec,m=[];if(!r.key)m.push('Isi Wilayah, Unit, Block, Comp dan Stand');if(!r.tgl)m.push('Isi tanggal kunjungan');if(!r.nama)m.push('Isi nama Supervisor');
+async function finish(){readForm();const r=F.rec,m=[];if(!r.key)m.push('Isi Wilayah, Unit, Block, Comp dan Stand');if(!r.tgl)m.push('Isi tanggal kunjungan');if(!r.jam)m.push('Isi jam kunjungan');if(!r.nama)m.push('Isi nama Supervisor');
  if(m.length){$('fmsg').innerHTML='<span class="err">'+m.map(esc).join('<br>')+'</span>';$('fmsg').scrollIntoView({block:'center'});return}
  localStorage.setItem('sv_nama',r.nama);r.items=buildItems(r);r.dibuat=new Date().toISOString();F.st='antri';if(!QUEUE.includes(F))QUEUE.unshift(F);await saveQueue();homeView();sendAll()}
 
@@ -209,15 +212,15 @@ async function sendAll(){if(sending||!navigator.onLine)return;const s=getSession
  try{for(const q of QUEUE.filter(x=>x.st==='antri')){const r=q.rec;
    for(const f of r.foto){if(f.fid)continue;msg('Mengirim foto '+(r.foto.indexOf(f)+1)+'/'+r.foto.length+' · '+esc(standKey(r))+'…');
     const j=await api({a:'svfoto_up',token:s.token,rid:r.id,n:f.n,data:String(q.full[f.n]||'').split(',')[1]||''});f.fid=j.fid;await saveQueue()}
-   msg('Mengirim laporan…');setNames(r);const rec={id:r.id,key:standKey(r),unit:unitId(r),w:np(r.w,'w'),wn:r.wn,u:np(r.u,'u'),un:r.un,b:np(r.b,'b'),bn:r.bn,c:np(r.c,'c'),s:np(r.s,'s'),tgl:r.tgl,nama:r.nama,login:r.login,gps:r.gps,dibuat:r.dibuat,items:r.items,foto:r.foto.map(f=>({n:f.n,g:f.gl,cap:f.cap,fid:f.fid,thumb:f.thumb}))};
+   msg('Mengirim laporan…');setNames(r);const rec={id:r.id,key:standKey(r),unit:unitId(r),w:np(r.w,'w'),wn:r.wn,u:np(r.u,'u'),un:r.un,b:np(r.b,'b'),bn:r.bn,c:np(r.c,'c'),s:np(r.s,'s'),tgl:r.tgl,jam:r.jam,nama:r.nama,login:r.login,gps:r.gps,dibuat:r.dibuat,items:r.items,foto:r.foto.map(f=>({n:f.n,g:f.gl,cap:f.cap,fid:f.fid,thumb:f.thumb}))};
    await api({a:'svput',token:s.token,rec});q.st='terkirim';q.sent=Date.now();q.full={};await saveQueue()}
   msg('<span class="ok">Semua laporan terkirim.</span>')}
  catch(e){msg('<span class="err">Belum terkirim: '+esc(e.message)+'</span>'+(/masuk/i.test(e.message)?' <button class="btn" type="button" id="reBtn">Masuk lagi</button>':''))}
  finally{sending=false;if(SCR==='home')homeView();else meta()}}
 
 /* ---------- Lihat laporan terkirim (hanya baca) ---------- */
-function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><span class="note">'+esc(locTxt(r))+' › Comp '+esc(r.c)+' · '+esc(r.s)+(r.gps?' · GPS '+esc(gpsTxt(r.gps)):'')+'</span>';let g0='';
- for(const it of r.items||[]){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
+function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+(r.jam?' '+esc(r.jam):'')+'</b> · '+esc(r.nama||'')+'<br><span class="note">'+esc(locTxt(r))+' › Comp '+esc(r.c)+' · '+esc(r.s)+(r.gps?' · GPS '+esc(gpsTxt(r.gps)):'')+'</span>';let g0='';
+ for(const it of (r.items||[]).filter(x=>x.g!=='Waktu kunjungan')){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
  if(g0)h+='</table>';const fs=r.foto||[];
  for(const G of [...new Set(fs.map(f=>f.gl||f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>(f.gl||f.g)===G).map(f=>'<figure><img src="'+f.thumb+'" alt="" data-big="'+esc(f.n)+'"><figcaption class="note">'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
  return h+'</div>'}
@@ -237,6 +240,7 @@ main.addEventListener('click',async e=>{const t=e.target,id=t.id;
  else if(id==='homeBtn'){if(F){readForm();await saveQueue().catch(()=>{})}homeView()}
  else if(id==='sendBtn')sendAll();
  else if(id==='outBtn'||id==='reBtn'){clearSession();showLogin()}
+ else if(id==='jamBtn'){$('jamIn').value=jamNow();readForm();autosave()}
  else if(id==='gpsBtn'){if(!navigator.geolocation){$('gpsTxt').textContent='GPS tidak tersedia';return}$('gpsTxt').textContent='Mencari sinyal GPS…';
   navigator.geolocation.getCurrentPosition(p=>{F.rec.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};$('gpsTxt').textContent=gpsTxt(F.rec.gps);autosave()},err=>{$('gpsTxt').textContent='Gagal: '+err.message},{enableHighAccuracy:true,timeout:60000,maximumAge:0})}});
 main.addEventListener('change',e=>{const t=e.target;if(!F)return;

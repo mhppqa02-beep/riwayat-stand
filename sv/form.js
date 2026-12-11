@@ -10,7 +10,7 @@ const FORM=[
  {k:'tgl_tanam',l:'Tanggal tanam',tipe:'tanggal',md:'bapT'},
  {k:'data_cat',l:'Catatan data stand',tipe:'catatan'}]},
 {t:'Klon (Jenis Bibit)',items:[
- {k:'klon_lap',l:'Jenis bibit',tipe:'dropdown',o:BIBIT,opt:'bibit',md:'bibit'},
+ {k:'klon_lap',l:'Jenis bibit / klon',tipe:'dropdown',o:BIBIT,opt:'bibit',md:'bibit'},
  {k:'klon_campur',l:'Satu klon atau campuran?',tipe:'pilih',o:['Satu klon','Campuran','Tidak tahu']},
  {k:'klon_seragam',l:'Keseragaman tanaman antar klon',tipe:'pilih',o:['Seragam','Kurang seragam','Tidak seragam']},
  {k:'klon_cat',l:'Catatan klon',tipe:'catatan'}]},
