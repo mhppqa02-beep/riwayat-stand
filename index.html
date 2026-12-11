@@ -44,7 +44,7 @@ main{padding:12px max(4vw,14px) 40px;max-width:1100px;margin:0 auto}
 .hd h2{margin:0;font-size:26px;line-height:1.1}
 .uk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.uk .cls{background:var(--g);color:#fff;border-radius:12px;padding:6px 14px;font-size:20px;font-weight:700}.uk .pick{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}.uk .pick input{font:inherit;font-size:18px;font-weight:600;min-height:44px;padding:4px 10px;border:2px solid var(--g);border-radius:10px;background:var(--card);color:var(--ink)}.note.warn{color:var(--warn)}
 .uk .age{font-size:15px}.uk .age b{font-size:20px}.uk .cls small{display:block;font-size:11px;font-weight:400;opacity:.85}
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:0}.dlg{padding:16px}.dlg form{margin-top:12px}.sup{border-top:1px solid var(--line);padding:8px 0;font-size:15px}.sup small{color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:0}.dlg{padding:16px}.dlg form{margin-top:12px}.svr{border-top:2px solid var(--line);padding:10px 0;font-size:14px}.svr h4{margin:10px 0 4px;font-size:13px;color:var(--g2)}.svr table{width:100%;border-collapse:collapse}.svr td{border-bottom:1px solid var(--line);padding:4px 2px;vertical-align:top}.svr td:first-child{color:var(--mut);width:48%}.svr .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}.svr figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.svr img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;cursor:zoom-in}.svr figcaption{font-size:12px;color:var(--mut);padding:2px 4px}#supDlg{max-height:90vh;overflow:auto}#imgDlg{border:0;background:transparent;max-width:100vw;width:auto}#imgDlg img{max-width:96vw;max-height:84vh;display:block;border-radius:8px}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
 .kv>div{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;justify-content:space-between;min-height:64px}.kv .l{display:block;font-size:12px;line-height:1.25;min-height:2.5em}.kv div span.v{display:block;font-size:17px;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 .ub{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
@@ -83,7 +83,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
   <div class="sel"><select id="sw" aria-label="Wilayah"></select><select id="su" aria-label="Unit"></select><select id="sb" aria-label="Block"></select><select id="sc" aria-label="Comp"></select><select id="ss" aria-label="Stand"></select><label class="fdl"><span>Tgl Assessment</span><input type="date" id="fd" aria-label="Tanggal Assessment"></label></div>
 </div>
 <main id="main"></main>
-<dialog id="bibDlg"><div class="dlg"><b>SR per umur menurut Jenis Bibit</b><div id="bibBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog><dialog id="supDlg"><div class="dlg"><b>Info dari Supervisor</b><div id="supBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog>
+<dialog id="bibDlg"><div class="dlg"><b>SR per umur menurut Jenis Bibit</b><div id="bibBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog><dialog id="supDlg"><div class="dlg"><b>Info dari Supervisor</b><div id="supBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog><dialog id="imgDlg"><img id="bigImg" alt=""><p class="note" id="imgNote" style="color:#fff;text-align:center"></p><form method="dialog" style="text-align:center"><button class="btn p">Tutup</button></form></dialog>
 </div>
 <script src="config.js"></script><script src="fields.js"></script><script src="common.js"></script>
 <script>
@@ -162,10 +162,22 @@ function asCard(r,hh){const rk=rekText(r),um=monthsSince(r._b),t=v=>v||'—',dv=
 /* Kelas umur: 37 bulan atau lebih sejak Tgl Tanam → 48. Selain itu pakai kolom Umur (bulan) dari assessment terakhir.
    Bila kolom Umur kosong: dari bulan sejak Tgl Tanam (≤2→2, ≤6→6, ≤12→12, ≤24→24, sisanya→36). */
 function umurKelas(u,m){if(m!=null&&m>=37)return 48;const n=num(u);if(n)return n;if(m==null||m<0)return null;return m<=2?2:m<=6?6:m<=12?12:m<=24?24:36}
-/* Info Supervisor: disiapkan untuk aplikasi Supervisor nanti. Data dibaca dari IndexedDB 'sup' = {kunciStand:[{tgl,nama,teks}]} */
-async function showSup(st){let all=null;try{all=await idbGet('sup')}catch(e){}const it=(all&&all[st.key])||[];
- $('supBody').innerHTML=it.length?it.map(x=>'<div class="sup"><small>'+esc(fdv(x.tgl))+' · '+esc(x.nama||'')+'</small><br>'+esc(x.teks||'')+'</div>').join(''):'<p class="note">Belum ada informasi dari Supervisor untuk stand ini.<br></p>';
- const d=$('supDlg');if(d.showModal)d.showModal();else d.setAttribute('open','')}
+/* Info Supervisor: laporan dari aplikasi Laporan Supervisor, apa adanya. Disimpan per unit di IndexedDB 'sv:<Wilayah-Unit>'. */
+const svUnit=o=>String(o.w+'-'+o.u).replace(/[^A-Za-z0-9_-]/g,'');
+async function svFetch(units){const s=getSession();if(DEMO||!navigator.onLine||!s||!s.token||!units.length)return false;
+ const j=await api({a:'svget',token:s.token,units});for(const u of Object.keys(j.units||{}))await idbSet('sv:'+u,j.units[u]);return true}
+function svHtml(r){let h='<div class="svr"><b>Kunjungan '+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><small class="note">ID '+esc(r.login||'')+(r.diterima?' · dikirim '+esc(fd(new Date(r.diterima))):'')+(r.gps?' · GPS '+esc(Number(r.gps.lat).toFixed(6)+', '+Number(r.gps.lon).toFixed(6)):'')+'</small>';let g0='';
+ for(const it of r.items||[]){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
+ if(g0)h+='</table>';const fs=r.foto||[];
+ for(const G of [...new Set(fs.map(f=>f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>f.g===G).map(f=>'<figure><img src="'+esc(f.thumb||'')+'" alt="" data-fid="'+esc(f.fid||'')+'"><figcaption>'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
+ return h+'</div>'}
+async function showSup(st){const u=svUnit(st),d=$('supDlg'),body=$('supBody');
+ const draw=async(extra)=>{let all=[];try{all=(await idbGet('sv:'+u))||[]}catch(e){}const it=all.filter(x=>x.key===st.key).sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl))||String(b.diterima).localeCompare(String(a.diterima)));
+  body.innerHTML='<p class="note">Comp '+esc(st.c)+' · '+esc(st.s)+(extra?' · '+extra:'')+'</p>'+(it.length?it.map(svHtml).join(''):'<p><b>Tidak ada informasi untuk stand ini.</b></p>')};
+ await draw(navigator.onLine?'memperbarui…':'offline: data tersimpan di HP');if(d.showModal)d.showModal();else d.setAttribute('open','');
+ if(navigator.onLine){try{await Promise.race([svFetch([u]),new Promise((_,no)=>setTimeout(()=>no(new Error('lambat')),8000))]);await draw('terbaru dari server')}catch(e){await draw('belum bisa diperbarui, data tersimpan di HP')}}}
+$('supBody').addEventListener('click',async e=>{const im=e.target.closest('img[data-fid]');if(!im)return;$('bigImg').src=im.src;$('imgNote').textContent=navigator.onLine?'Memuat foto asli…':'Offline: foto kecil';const dl=$('imgDlg');if(dl.showModal)dl.showModal();
+ const s=getSession();if(navigator.onLine&&im.dataset.fid&&s){try{const j=await api({a:'svfoto_get',token:s.token,fid:im.dataset.fid});if(j.data){$('bigImg').src='data:image/jpeg;base64,'+j.data;$('imgNote').textContent=''}}catch(err){$('imgNote').textContent='Foto asli tidak bisa dimuat'}}});
 /* Umur tepat sejak Tgl Tanam: bulan + hari */
 function exactAge(b){if(!b)return 'Tgl Tanam tidak ada';const m=monthsSince(b),t=new Date(),x=new Date(b.getFullYear(),b.getMonth()+m,b.getDate());const d=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-x)/864e5);const all=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(b.getFullYear(),b.getMonth(),b.getDate()))/864e5);return m+' bulan '+d+' hari ('+all+' hari)'}
 /* Grafik SR per umur (seperti versi pertama): kolom SR 2/6/12 + SR dari assessment umur itu */
@@ -221,7 +233,9 @@ async function checkServer(){const box=$('srv');box.innerHTML='<p class="note">M
 async function download(){const box=$('srv'),ix=box._ix,s=getSession();const ids=[...box.querySelectorAll('input:checked')].map(x=>x.value);if(!ids.length)return;
  try{const got={};for(let i=0;i<ids.length;i++){$('dlMsg').textContent='Mengunduh '+(i+1)+'/'+ids.length+'…';const j=await api({a:'get',token:s.token,id:ids[i]});if(!j.rows)throw new Error('Data rusak: '+ids[i]);got[ids[i]]=JSON.stringify(j)}
   for(const k of await idbKeys())if(String(k).startsWith('chunk:'))await idbDel(k);for(const id of ids)await idbSet('chunk:'+id,got[id]);
-  await idbSet('index',{...ix,chunks:ix.chunks.filter(c=>ids.includes(c.id))});$('dlMsg').textContent='Tersimpan. Bisa dipakai tanpa sinyal.';await loadLocal();headerMeta()}
+  await idbSet('index',{...ix,chunks:ix.chunks.filter(c=>ids.includes(c.id))});
+  try{$('dlMsg').textContent='Mengunduh info Supervisor…';await svFetch([...new Set(ix.chunks.filter(c=>ids.includes(c.id)).map(svUnit))])}catch(e){}
+  $('dlMsg').textContent='Tersimpan. Bisa dipakai tanpa sinyal.';await loadLocal();headerMeta()}
  catch(e){$('dlMsg').innerHTML='<span class="err">Gagal: '+esc(e.message)+'</span>'}}
 async function loadLocal(){if(DEMO){ingest([window.EMBED]);return}const chunks=[];try{const ix=await idbGet('index');for(const c of (ix&&ix.chunks)||[]){const t=await idbGet('chunk:'+c.id);if(t)chunks.push(JSON.parse(t))}}catch(e){}ingest(chunks)}
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(h==='data')return dataView();if(h.startsWith('s-')){const st=STANDS.find(x=>'s-'+x.key===h);if(st){const f=$('fd').value,i=f?st.rows.findIndex(r=>isoDate(r._t)===f):-1;return detailView(st,i>0?i:0)}}CUR=null;listView()}
