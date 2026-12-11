@@ -35,7 +35,7 @@ textarea{min-height:70px;resize:vertical}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}
 .ph figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--chip)}
 .ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
-.ph figcaption{padding:4px}.ph figcaption input{font-size:13px;padding:4px 6px;border-width:1px}
+.det{border-left:4px solid var(--a);padding:2px 0 2px 10px;margin:8px 0}.det>b{display:block;margin-bottom:2px}#id_s{text-transform:uppercase}.opts .x{border:0;background:transparent;color:inherit;font:inherit;font-size:18px;line-height:1;padding:0 0 0 4px;cursor:pointer}.ph figcaption{padding:4px}.ph figcaption input{font-size:13px;padding:4px 6px;border-width:1px}
 .ph button{width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--bad);font:inherit;font-size:13px;padding:6px;cursor:pointer}
 .addph{display:flex;align-items:center;justify-content:center;border:2px dashed var(--a2);border-radius:10px;min-height:96px;color:var(--a2);font-weight:600;cursor:pointer;text-align:center;padding:8px}
 .addph input{display:none}
@@ -100,7 +100,42 @@ function homeView(){SCR='home';F=null;$('fbar').hidden=true;meta();
   '<button class="btn p w" type="button" id="newBtn">+ Laporan baru</button>'+
   (open.some(x=>x.st==='antri')?'<button class="btn w" type="button" id="sendBtn">Kirim sekarang</button><p class="note" id="sendMsg"></p>':'')+
   '<div class="card"><h3>Belum terkirim</h3>'+(open.length?open.map(it).join(''):'<p class="note">Tidak ada.</p>')+'</div>'+
-  '<div class="card"><h3>Terkirim (60 hari terakhir)</h3>'+(sent.length?sent.map(it).join(''):'<p class="note">Belum ada.</p>')+'</div>'}
+  '<div class="card"><h3>Terkirim (60 hari terakhir)</h3>'+(sent.length?sent.map(it).join(''):'<p class="note">Belum ada.</p>')+'</div>'+
+  '<div class="card"><h3>Data MD di HP</h3><p class="note" id="mdMsg">'+mdInfoTxt()+'</p><button class="btn w" type="button" id="mdBtn">Unduh / perbarui data MD</button></div>'}
+/* ---------- Data MD: untuk mengisi otomatis data stand (umur 6 bulan ke atas) ---------- */
+let MDINFO=null;
+const mdInfoTxt=()=>MDINFO?MDINFO.stands+' stand dari '+MDINFO.units+' unit · diunduh '+fd(new Date(MDINFO.at))+'. Dipakai untuk mengisi otomatis data stand umur 6 bulan ke atas.':'Belum diunduh. Unduh saat ada sinyal agar data stand umur 6 bulan ke atas terisi otomatis.';
+async function mdLoad(){try{MDINFO=(await idbGet('mdinfo'))||null}catch(e){MDINFO=null}}
+async function mdDownload(){const s=getSession(),m=$('mdMsg');if(!navigator.onLine){m.innerHTML='<span class="err">Perlu sinyal untuk mengunduh.</span>';return}
+ try{const ix=(await api({a:'index',token:s.token})).index;if(!ix||!ix.chunks)throw new Error('Server belum punya data MD');
+  const per={},opt={bibit:new Set(),soil:new Set(),sp:new Set()};let n=0;
+  for(let i=0;i<ix.chunks.length;i++){m.textContent='Mengunduh '+(i+1)+'/'+ix.chunks.length+'…';const j=await api({a:'get',token:s.token,id:ix.chunks[i].id});if(!j.rows)throw new Error('Data rusak: '+ix.chunks[i].id);
+   const c={};j.cols.forEach((k,x)=>c[k]=x);const g=k=>row=>c[k]==null?'':String(row[c[k]]??'').trim();
+   for(const row of j.rows){const o={w:g('w')(row),u:g('u')(row),b:g('b')(row),c:g('c')(row),s:g('s')(row)};if(!['w','u','b','c','s'].every(k=>np(o[k],k)))continue;
+    const un=unitId(o),key=standKey(o),x={umur:g('umur')(row),luas:g('luas')(row),sp:g('sp')(row),bibit:g('bibit')(row),soil:g('soil')(row),bapT:isoDate(g('bapT')(row))||'',tgl:isoDate(g('tgl')(row))||''};
+    ['bibit','soil','sp'].forEach(k=>{if(x[k])opt[k].add(x[k])});((per[un]=per[un]||{})[key]=per[un][key]||[]).push(x);n++}}
+  let st=0;for(const un in per){for(const k in per[un]){per[un][k].sort((a,b)=>b.tgl.localeCompare(a.tgl));st++}}
+  for(const k of await idbKeys())if(String(k).startsWith('md:'))await idbDel(k);for(const un in per)await idbSet('md:'+un,per[un]);
+  MDINFO={at:Date.now(),units:Object.keys(per).length,stands:st,rows:n,opt:{bibit:[...opt.bibit].sort(),soil:[...opt.soil].sort(),sp:[...opt.sp].sort()}};await idbSet('mdinfo',MDINFO);m.innerHTML='<span class="ok">Tersimpan. </span>'+esc(mdInfoTxt())}
+ catch(e){m.innerHTML='<span class="err">Gagal: '+esc(e.message)+'</span>'}}
+/* Isi otomatis dari MD: hanya bila umur bukan 2 bulan dan stand ada di MD */
+function setAns(it,v){const el=$('q_'+it.k);if(!el)return;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}el.value=v;F.rec.ans[it.k]=v}
+async function mdFill(){if(!F)return;readForm();const r=F.rec,um=r.ans.umur,box=$('mdNote');if(!box)return;
+ if(!um){box.innerHTML='';return}
+ if(um==='2'){box.innerHTML='<span class="note">Umur 2 bulan: semua data stand diisi manual.</span>';return}
+ if(!r.key){box.innerHTML='<span class="note">Lengkapi kode stand agar data stand terisi otomatis dari MD.</span>';return}
+ let m=null;try{m=await idbGet('md:'+unitId(r))}catch(e){}const rows=m&&m[r.key];
+ if(!rows||!rows.length){box.innerHTML='<span class="err">'+(MDINFO?'Stand ini tidak ada di data MD. Isi manual.':'Data MD belum diunduh (lihat halaman depan). Isi manual atau unduh dulu.')+'</span>';return}
+ const x=rows.find(z=>String(parseInt(z.umur,10))===um)||rows[0];
+ for(const g of FORM)for(const it of g.items)if(it.md&&x[it.md])setAns(it,String(x[it.md]));
+ box.innerHTML='<span class="ok">Diisi otomatis dari MD</span> <span class="note">(assessment '+esc(fdv(x.tgl))+(x.umur?', umur '+esc(x.umur)+' bln':'')+'). Ubah bila berbeda di lapangan.</span>';autosave()}
+/* GPS: derajat desimal dan UTM (WGS84) */
+function utm(lat,lon){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep=e2/(1-e2),zone=Math.floor((lon+180)/6)+1,l0=((zone-1)*6-177)*Math.PI/180,p=lat*Math.PI/180,sp=Math.sin(p),cp=Math.cos(p),tp=Math.tan(p);
+ const N=a/Math.sqrt(1-e2*sp*sp),T=tp*tp,C=ep*cp*cp,A=cp*(lon*Math.PI/180-l0);
+ const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+ const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120)+5e5;let Y=k0*(M+N*tp*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720));if(lat<0)Y+=1e7;
+ return zone+(lat<0?'S':'N')+' '+Math.round(E)+' mE '+Math.round(Y)+' mN'}
+const gpsTxt=g=>g?Number(g.lat).toFixed(6)+', '+Number(g.lon).toFixed(6)+' · UTM '+utm(Number(g.lat),Number(g.lon))+(g.acc!=null?' (±'+Math.round(g.acc)+' m)':''):'Belum diambil';
 
 /* ---------- Formulir ---------- */
 function newRec(){const s=getSession()||{};return {id:'SV'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase(),tgl:today(),nama:localStorage.getItem('sv_nama')||'',login:s.id||'',ans:{},foto:[],gps:null}}
@@ -113,33 +148,42 @@ function standSel(){const r=F.rec,W=DAFTAR.find(x=>x.w===r.w),U=W&&W.unit.find(x
  '<label class="note">Unit<select id="id_u">'+selO('Pilih',W?W.unit.map(x=>[x.u,x.u+' '+x.un]):[],r.u)+'</select></label>'+
  '<label class="note">Block<select id="id_b">'+selO('Pilih',U?U.block.map(x=>[x.b,x.b+' '+x.bn]):[],r.b)+'</select></label>'+
  SID.slice(3).map(([k,l,ex])=>'<label class="note">'+l+' (ketik)<input class="in" id="id_'+k+'" value="'+esc(r[k]||'')+'" placeholder="cth. '+ex+'" autocapitalize="characters" autocomplete="off"'+(k==='s'?'':' inputmode="numeric"')+'></label>').join('')+'</div><div class="md" id="kode">'+kodeHtml()+'</div>'}
+function namaHtml(){const r=F.rec,L=SUPERVISOR[r.w]||[...new Set(Object.values(SUPERVISOR).flat())];
+ return '<label for="namaIn">Nama Supervisor</label>'+(L.length?'<select id="namaIn">'+selO('Pilih',[...new Set([...L,...(r.nama?[r.nama]:[])])].map(x=>[x,x]),r.nama)+'</select>':'<input class="in" id="namaIn" value="'+esc(r.nama)+'" autocomplete="name">')}
 function setNames(r){const W=DAFTAR.find(x=>x.w===r.w),U=W&&W.unit.find(x=>x.u===r.u),B=U&&U.block.find(x=>x.b===r.b);r.wn=W?W.wn:'';r.un=U?U.un:'';r.bn=B?B.bn:''}
 function kodeHtml(){const r=F.rec,ok=['w','u','b','c','s'].every(k=>np(r[k],k));return ok?'Kode stand: <b>'+esc(standKey(r))+'</b><br><span class="note">Harus sama dengan kode di Riwayat Stand (Wilayah-Unit-Block-Comp-Stand).</span>':'<span class="note">Isi Wilayah, Unit, Block, Comp dan Stand.</span>'}
+function ddOpts(it,v){const ex=it.opt&&MDINFO&&MDINFO.opt?MDINFO.opt[it.opt]||[]:[];return [...new Set([...it.o,...ex,...(v?[v]:[])])]}
+function detItems(it,sel){const out=[];it.o.forEach((o,i)=>{if((it.none||[]).includes(o)||!sel.includes(o))return;it.det.forEach(d=>out.push({...d,k:it.k+'_'+i+'_'+d.k,of:o}))});return out}
+function detHtml(it){const sel=Array.isArray(F.rec.ans[it.k])?F.rec.ans[it.k]:[];let h='',o0=null;for(const d of detItems(it,sel)){if(d.of!==o0){h+=(o0!==null?'</div>':'')+'<div class="det"><b>'+esc(d.of)+'</b>';o0=d.of}h+=qHtml(d)}return h+(o0!==null?'</div>':'')}
+function mddHtml(it){const a=Array.isArray(F.rec.ans[it.k])?F.rec.ans[it.k]:[];return '<label for="q_'+it.k+'">'+esc(it.l)+' <span class="note">(boleh lebih dari satu)</span></label><select id="q_'+it.k+'" data-mdd="'+esc(it.k)+'">'+selO('+ Tambah dari daftar',it.o.filter(o=>!a.includes(o)).map(o=>[o,o]),'')+'</select><div class="opts" style="margin-top:6px">'+a.map(o=>'<label style="background:var(--a);border-color:var(--a);color:#fff">'+esc(o)+'<button type="button" class="x" data-mddx="'+esc(it.k)+'" data-v="'+esc(o)+'" aria-label="Hapus '+esc(o)+'">×</button></label>').join('')+'</div>'}
 function qHtml(it){const v=F.rec.ans[it.k];const nm='q_'+it.k;
- if(it.tipe==='dropdown')return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><div class="num"><select id="'+nm+'" name="'+nm+'">'+selO('Pilih',it.o.map(o=>[o,o]),v)+'</select><span>'+esc(it.u||'')+'</span></div></div>';
+ if(it.tipe==='dropdown')return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><div class="num"><select id="'+nm+'" name="'+nm+'">'+selO('Pilih',ddOpts(it,v).map(o=>[o,o]),v)+'</select><span>'+esc(it.u||'')+'</span></div>'+(it.k==='umur'?'<div id="mdNote" class="note"></div>':'')+'</div>';
+ if(it.tipe==='multidd')return '<div class="q" id="qw_'+it.k+'">'+mddHtml(it)+'</div>';
  if(it.tipe==='tanggal')return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><input class="in" id="'+nm+'" name="'+nm+'" type="date" value="'+esc(v??'')+'"></div>';
  if(it.tipe==='pilih')return '<div class="q"><span class="lb">'+esc(it.l)+'</span><div class="opts">'+it.o.map(o=>'<label><input type="radio" name="'+nm+'" value="'+esc(o)+'"'+(v===o?' checked':'')+'>'+esc(o)+'</label>').join('')+'</div></div>';
- if(it.tipe==='multi'){const a=Array.isArray(v)?v:[];return '<div class="q"><span class="lb">'+esc(it.l)+' <span class="note">(boleh lebih dari satu)</span></span><div class="opts">'+it.o.map(o=>'<label><input type="checkbox" name="'+nm+'" value="'+esc(o)+'"'+(a.includes(o)?' checked':'')+'>'+esc(o)+'</label>').join('')+'</div></div>'}
+ if(it.tipe==='multi'){const a=Array.isArray(v)?v:[];return '<div class="q"><span class="lb">'+esc(it.l)+' <span class="note">(boleh lebih dari satu)</span></span><div class="opts">'+it.o.map(o=>'<label><input type="checkbox" name="'+nm+'" value="'+esc(o)+'"'+(a.includes(o)?' checked':'')+'>'+esc(o)+'</label>').join('')+'</div>'+(it.det?'<div id="det_'+it.k+'">'+detHtml(it)+'</div>':'')+'</div>'}
  if(it.tipe==='angka')return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><div class="num"><input class="in" id="'+nm+'" name="'+nm+'" type="number" inputmode="decimal" step="any" value="'+esc(v??'')+'"><span>'+esc(it.u||'')+'</span></div></div>';
  if(it.tipe==='teks')return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><input class="in" id="'+nm+'" name="'+nm+'" value="'+esc(v??'')+'"></div>';
  return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><textarea id="'+nm+'" name="'+nm+'">'+esc(v??'')+'</textarea></div>'}
 function fotoHtml(g){const fs=F.rec.foto.filter(f=>f.g===g.k);
- return '<div class="q"><span class="lb">'+esc(g.l)+' <span class="note">('+fs.length+'/'+g.max+')</span></span><div class="ph">'+fs.map(f=>'<figure><img src="'+(F.full[f.n]||f.thumb)+'" alt=""><figcaption><input class="in" data-cap="'+esc(f.n)+'" placeholder="Keterangan" value="'+esc(f.cap||'')+'"></figcaption><button type="button" data-delf="'+esc(f.n)+'">Hapus</button></figure>').join('')+
+ return '<div class="q"><span class="lb">'+esc(g.l)+' <span class="note">('+fs.length+'/'+g.max+')</span></span><div class="ph">'+fs.map(f=>'<figure><img src="'+(F.full[f.n]||f.thumb)+'" alt=""><figcaption><input class="in" data-cap="'+esc(f.n)+'" placeholder="Nama foto" aria-label="Nama foto" value="'+esc(f.cap||'')+'"></figcaption><button type="button" data-delf="'+esc(f.n)+'">Hapus</button></figure>').join('')+
   (fs.length<g.max?'<label class="addph">+ Ambil / pilih foto<input type="file" accept="image/*" data-addf="'+g.k+'" multiple></label>':'')+'</div></div>'}
 function formView(q){SCR='form';F=q;const r=F.rec;$('fbar').hidden=false;
  let h='<button class="btn" type="button" id="homeBtn">← Daftar laporan</button><p class="note">Tersimpan otomatis di HP ini. Tanpa sinyal pun bisa diisi.</p>'+
  '<div class="card"><h3>Stand & kunjungan</h3><div id="standBox">'+standSel()+'</div>'+
  '<div class="q"><label for="tglIn">Tanggal kunjungan</label><input class="in" type="date" id="tglIn" value="'+esc(r.tgl)+'" max="'+today()+'"></div>'+
- '<div class="q"><label for="namaIn">Nama Supervisor</label><input class="in" id="namaIn" value="'+esc(r.nama)+'" autocomplete="name"></div>'+
- '<div class="q"><span class="lb">Lokasi GPS</span><button class="btn" type="button" id="gpsBtn">Ambil GPS</button> <span class="note" id="gpsTxt">'+(r.gps?esc(r.gps.lat.toFixed(6)+', '+r.gps.lon.toFixed(6)+' (±'+Math.round(r.gps.acc)+' m)'):'Belum diambil')+'</span></div></div>';
+ '<div class="q" id="namaBox">'+namaHtml()+'</div>'+
+ '<div class="q"><span class="lb">Lokasi GPS</span><button class="btn" type="button" id="gpsBtn">Ambil GPS</button> <span class="note" id="gpsTxt">'+esc(gpsTxt(r.gps))+'</span></div></div>';
  for(const g of FORM)h+='<div class="card"><h3>'+esc(g.t)+'</h3>'+g.items.map(qHtml).join('')+'</div>';
  h+='<div class="card"><h3>Foto</h3><div id="fotoBox">'+FOTO.map(fotoHtml).join('')+'</div><p class="note">Foto diperkecil otomatis agar cepat terkirim.</p></div><p class="note" id="fmsg"></p>';
  $('main').innerHTML=h;scrollTo(0,0)}
+function readQ(it,r,fm){const nm='q_'+it.k;
+ if(it.tipe==='multidd')return;
+ if(it.tipe==='pilih'){if(!fm.querySelector('input[name="'+nm+'"]'))return;const x=fm.querySelector('input[name="'+nm+'"]:checked');r.ans[it.k]=x?x.value:''}
+ else if(it.tipe==='multi'){if(!fm.querySelector('input[name="'+nm+'"]'))return;r.ans[it.k]=[...fm.querySelectorAll('input[name="'+nm+'"]:checked')].map(x=>x.value)}
+ else{const x=$(nm);if(x)r.ans[it.k]=x.value.trim()}}
 function readForm(){if(!F)return;const r=F.rec;const fm=$('main');
- for(const g of FORM)for(const it of g.items){const nm='q_'+it.k;
-  if(it.tipe==='pilih'){const x=fm.querySelector('input[name="'+nm+'"]:checked');r.ans[it.k]=x?x.value:''}
-  else if(it.tipe==='multi')r.ans[it.k]=[...fm.querySelectorAll('input[name="'+nm+'"]:checked')].map(x=>x.value);
-  else{const x=$(nm);if(x)r.ans[it.k]=x.value.trim()}}
+ for(const g of FORM)for(const it of g.items){readQ(it,r,fm);if(it.det)it.o.forEach((o,i)=>it.det.forEach(d=>readQ({...d,k:it.k+'_'+i+'_'+d.k},r,fm)))}
  for(const [k] of SID){const x=$('id_'+k);if(x)r[k]=x.value.trim()}r.key=['w','u','b','c','s'].every(k=>np(r[k],k))?standKey(r):'';if($('kode'))$('kode').innerHTML=kodeHtml();if($('tglIn'))r.tgl=$('tglIn').value;if($('namaIn'))r.nama=$('namaIn').value.trim();
  fm.querySelectorAll('[data-cap]').forEach(x=>{const f=r.foto.find(f=>f.n===x.dataset.cap);if(f)f.cap=x.value.trim()})}
 let saveT=null;
@@ -150,7 +194,10 @@ async function addFotos(g,files){const G=FOTO.find(x=>x.k===g);readForm();
  for(const f of files){if(F.rec.foto.filter(x=>x.g===g).length>=G.max)break;try{const full=await shrink(f,1600,.72),thumb=await shrink(f,200,.5);const n=g+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);F.full[n]=full;F.rec.foto.push({n,g,gl:G.l,cap:'',thumb})}catch(e){alert(e.message)}}
  $('fotoBox').innerHTML=FOTO.map(fotoHtml).join('');autosave()}
 /* Ubah jawaban menjadi daftar label: jawaban apa adanya (inilah yang dikirim dan ditampilkan) */
-function buildItems(r){const out=[];for(const g of FORM)for(const it of g.items){let v=r.ans[it.k];if(Array.isArray(v))v=v.join(', ');v=String(v??'').trim();if(v&&(it.tipe==='angka'||it.tipe==='dropdown')&&it.u)v+=' '+it.u;out.push({g:g.t,k:it.k,l:it.l,v})}return out}
+function buildItems(r){const out=[],fv=(it,v)=>{if(Array.isArray(v))v=v.join(', ');v=String(v??'').trim();if(v&&(it.tipe==='angka'||it.tipe==='dropdown')&&it.u)v+=' '+it.u;return v};
+ if(r.gps){const G='Lokasi GPS';out.push({g:G,k:'gps_dd',l:'Koordinat (derajat desimal)',v:Number(r.gps.lat).toFixed(6)+', '+Number(r.gps.lon).toFixed(6)},{g:G,k:'gps_utm',l:'Koordinat UTM (WGS84)',v:utm(Number(r.gps.lat),Number(r.gps.lon))},{g:G,k:'gps_acc',l:'Akurasi GPS',v:r.gps.acc!=null?'±'+Math.round(r.gps.acc)+' m':''})}
+ for(const g of FORM)for(const it of g.items){out.push({g:g.t,k:it.k,l:it.l,v:fv(it,r.ans[it.k])});
+  if(it.det)for(const d of detItems(it,Array.isArray(r.ans[it.k])?r.ans[it.k]:[]))out.push({g:g.t,k:d.k,l:d.l+' – '+d.of,v:fv(d,r.ans[d.k])})}return out}
 async function finish(){readForm();const r=F.rec,m=[];if(!r.key)m.push('Isi Wilayah, Unit, Block, Comp dan Stand');if(!r.tgl)m.push('Isi tanggal kunjungan');if(!r.nama)m.push('Isi nama Supervisor');
  if(m.length){$('fmsg').innerHTML='<span class="err">'+m.map(esc).join('<br>')+'</span>';$('fmsg').scrollIntoView({block:'center'});return}
  localStorage.setItem('sv_nama',r.nama);r.items=buildItems(r);r.dibuat=new Date().toISOString();F.st='antri';if(!QUEUE.includes(F))QUEUE.unshift(F);await saveQueue();homeView();sendAll()}
@@ -168,7 +215,7 @@ async function sendAll(){if(sending||!navigator.onLine)return;const s=getSession
  finally{sending=false;if(SCR==='home')homeView();else meta()}}
 
 /* ---------- Lihat laporan terkirim (hanya baca) ---------- */
-function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><span class="note">Comp '+esc(r.c)+' · '+esc(r.s)+(r.gps?' · GPS '+esc(r.gps.lat.toFixed(6)+', '+r.gps.lon.toFixed(6)):'')+'</span>';let g0='';
+function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><span class="note">Comp '+esc(r.c)+' · '+esc(r.s)+(r.gps?' · GPS '+esc(gpsTxt(r.gps)):'')+'</span>';let g0='';
  for(const it of r.items||[]){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
  if(g0)h+='</table>';const fs=r.foto||[];
  for(const G of [...new Set(fs.map(f=>f.gl||f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>(f.gl||f.g)===G).map(f=>'<figure><img src="'+f.thumb+'" alt="" data-big="'+esc(f.n)+'"><figcaption class="note">'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
@@ -183,14 +230,19 @@ main.addEventListener('click',async e=>{const t=e.target,id=t.id;
  const df=t.closest('[data-delf]');if(df){readForm();const n=df.dataset.delf;F.rec.foto=F.rec.foto.filter(f=>f.n!==n);delete F.full[n];$('fotoBox').innerHTML=FOTO.map(fotoHtml).join('');autosave();return}
  const bg=t.closest('[data-big]');if(bg&&VIEW){const f=VIEW.rec.foto.find(x=>x.n===bg.dataset.big);$('bigImg').src=(VIEW.full&&VIEW.full[f.n])||f.thumb;{const dl=$('imgDlg');if(dl.showModal)dl.showModal();else dl.setAttribute('open','')}
   if(f.fid&&navigator.onLine){try{const j=await api({a:'svfoto_get',token:getSession().token,fid:f.fid});if(j.data)$('bigImg').src='data:image/jpeg;base64,'+j.data}catch(e){}}return}
+ const mx=t.closest('[data-mddx]');if(mx&&F){const k=mx.dataset.mddx,it=FORM.flatMap(g=>g.items).find(x=>x.k===k);readForm();F.rec.ans[k]=(F.rec.ans[k]||[]).filter(v=>v!==mx.dataset.v);$('qw_'+k).innerHTML=mddHtml(it);autosave();return}
+ if(id==='mdBtn'){mdDownload();return}
  if(id==='newBtn'){formView({id:'',st:'draf',rec:newRec(),full:{}});F.id=F.rec.id}
  else if(id==='homeBtn'){if(F){readForm();await saveQueue().catch(()=>{})}homeView()}
  else if(id==='sendBtn')sendAll();
  else if(id==='outBtn'||id==='reBtn'){clearSession();showLogin()}
  else if(id==='gpsBtn'){if(!navigator.geolocation){$('gpsTxt').textContent='GPS tidak tersedia';return}$('gpsTxt').textContent='Mencari sinyal GPS…';
-  navigator.geolocation.getCurrentPosition(p=>{F.rec.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};$('gpsTxt').textContent=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)';autosave()},err=>{$('gpsTxt').textContent='Gagal: '+err.message},{enableHighAccuracy:true,timeout:60000,maximumAge:0})}});
+  navigator.geolocation.getCurrentPosition(p=>{F.rec.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};$('gpsTxt').textContent=gpsTxt(F.rec.gps);autosave()},err=>{$('gpsTxt').textContent='Gagal: '+err.message},{enableHighAccuracy:true,timeout:60000,maximumAge:0})}});
 main.addEventListener('change',e=>{const t=e.target;if(!F)return;
- if(t.id==='id_w'||t.id==='id_u'||t.id==='id_b'){readForm();const r=F.rec;if(t.id==='id_w'){r.u='';r.b=''}if(t.id==='id_u')r.b='';setNames(r);r.key=['w','u','b','c','s'].every(k=>np(r[k],k))?standKey(r):'';$('standBox').innerHTML=standSel();autosave();return}
+ if(t.id==='id_w'||t.id==='id_u'||t.id==='id_b'){readForm();const r=F.rec;if(t.id==='id_w'){r.u='';r.b=''}if(t.id==='id_u')r.b='';setNames(r);r.key=['w','u','b','c','s'].every(k=>np(r[k],k))?standKey(r):'';$('standBox').innerHTML=standSel();if(t.id==='id_w')$('namaBox').innerHTML=namaHtml();autosave();mdFill();return}
+ if(t.id==='id_c'||t.id==='id_s'||t.id==='q_umur'){readForm();mdFill();return}
+ if(t.dataset.mdd){const k=t.dataset.mdd,it=FORM.flatMap(g=>g.items).find(x=>x.k===k);readForm();if(t.value){const a=Array.isArray(F.rec.ans[k])?F.rec.ans[k]:[];if(!a.includes(t.value))a.push(t.value);F.rec.ans[k]=a}$('qw_'+k).innerHTML=mddHtml(it);autosave();return}
+ if(t.type==='checkbox'&&t.name){const it=FORM.flatMap(g=>g.items).find(x=>'q_'+x.k===t.name);if(it&&it.det){readForm();$('det_'+it.k).innerHTML=detHtml(it);autosave();return}}
  if(t.dataset.addf){addFotos(t.dataset.addf,[...t.files]);return}
  autosave()});
 main.addEventListener('input',e=>{if(!F)return;if(/^id_/.test(e.target.id))readForm();autosave()});
@@ -199,7 +251,7 @@ $('doneBtn').addEventListener('click',finish);
 $('dataBtn').addEventListener('click',async()=>{if(F){readForm();await saveQueue().catch(()=>{})}akunView()});
 window.addEventListener('online',()=>{meta();sendAll()});window.addEventListener('offline',meta);
 function showLogin(){$('app').hidden=true;$('login').hidden=false;$('lmsg').textContent=''}
-async function showApp(){$('login').hidden=true;$('app').hidden=false;await loadQueue();homeView();sendAll()}
+async function showApp(){$('login').hidden=true;$('app').hidden=false;await loadQueue();await mdLoad();homeView();sendAll()}
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lmsg').textContent='…';try{await login($('lid').value.trim(),$('lpw').value);$('lpw').value='';showApp()}catch(err){$('lmsg').textContent=err.message}});
 if(getSession())showApp();else showLogin();
 if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!F){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>g.update()).catch(()=>{})}

@@ -20,4 +20,11 @@ const DAFTAR=[
   {u:'14',un:'Serai',block:[{b:'1',bn:'Serai'},{b:'2',bn:'IBUL'},{b:'3',bn:'LAGAN'}]},
   {u:'15',un:'Keruh I',block:[{b:'1',bn:'KERUH 1'},{b:'2',bn:'Koneng'},{b:'3',bn:'JERNIH'},{b:'5',bn:'Subat'}]}]}];
 const UMUR=['2','6','12','24','36'];
-const SPECIES=['EP','MP','Lainnya'];
+const SPECIES=['EP','MP','CO','BP','AM','Lainnya'];
+/* Jenis bibit dan ranking tanah (Soil Type). Nilai lain yang ada di data MD yang diunduh ikut muncul otomatis. */
+const BIBIT=['Seed','Clone'];
+const SOIL=['A','B','C','D','E'];
+/* Jenis gulma (boleh pilih lebih dari satu). */
+const GULMA=['Akar Sekat / Cakar elang (Uncaria sp.)','Akar Sidin (Lygodium Flexuosum)','Akar-Akaran (Cryptolepis sp.)','Akasia (Acacia mangium)','Alang Alang (Imperata Cylindrica)','Babatotan (ageratum conyzoides)','Balik Angin (Mallotus Poniculatus)','Belidang (Scleria Sumatrensis)','Demang (Eugenia sp.)','Endelung (Trema Orientalis)','Karimunting (Clidemia Hirta)','Keliat (Microcos Tomentosa)','Kenidai (Bridelia Tomentosa)','Kerinyu (Chromolaena Odorata)','Koto Hutan (Sauropus sp.)','Leban (Vitex sp.)','Mahang (Macaranga sp.)','Medang (Endiandra sp.)','Mempat (Cratoxyllum Formosum)','Pelangas (Aporosa Aurita)','Petai Belalang / Kayu Sage (Leucaena sp.)','Pulai / Pelawi (Alstonia sp.)','Putri Malu (Mimosa sp.)','Resam (Dicranopteris Linearis)','Rumput Jaringan (Panicum sp.)','Rumput Lilit Kain (Centotheca sp.)','Rumput mentebung (Cyrtococcum sp.)','Rumput Paitan (Ottochloa sp.)','Rumput Parit (Axonopus sp.)','Rumput Teki / Rumput Alang-alang (Cyperus sp.)','Santet (Rolandra sp.)','Sebusuk (Otophora sp.)','Sembung Rambat (Mikania Micranta)','Senduduk (Melastoma Malabatricum)','Seru / Puspa (Schima Wallichii)','Simpur (Dillenia Odorata)','Sunsalung (Psycotria sp.)','Tembelekan (Lantama Camara)','Lainnya'];
+/* Nama Supervisor per Wilayah (kode Wilayah: daftar nama). */
+const SUPERVISOR={'1':['Jumadi','Yayan Winanda'],'2':['Gimbar Alam S.Hut','Iriyanto'],'3':['Iqbal Alkharim','Tumijan']};
