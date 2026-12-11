@@ -52,7 +52,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .ub button small{display:block;font-size:11px;color:var(--mut)}
 .ub button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.ub button[aria-pressed=true] small{color:#cfe5d8}
 .ub .lbl{font-size:12px;color:var(--mut);width:100%}
-.kv>div.tap{border:2px solid var(--g2);cursor:pointer}.kv>div.tap .l{color:var(--g2)}.bibsvg{width:100%;height:auto;display:block;margin:8px 0}.bibsvg text{font-size:11px;fill:var(--mut)}.bibtbl{width:100%;border-collapse:collapse;font-size:13px}.bibtbl th,.bibtbl td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:right}.bibtbl th:first-child,.bibtbl td:first-child{text-align:left}.bibtbl tr.me td{font-weight:700;color:var(--warn)}.bibwrap{max-height:40vh;overflow:auto;margin-top:6px}.lg{font-size:12px;color:var(--mut)}.lg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin:0 4px 0 8px}.hist{margin-top:12px}.sr{margin-top:14px}.sr h3{font-size:15px;margin:0 0 6px}
+.kv>div.tap{border:2px solid var(--g2);cursor:pointer}.kv>div.tap .l{color:var(--g2)}.bibsvg{width:100%;height:auto;display:block;margin:8px 0}.bibsvg text{font-size:11px;fill:var(--mut)}.bibtbl{width:100%;border-collapse:collapse;font-size:12px}.bibtbl th,.bibtbl td{border-bottom:1px solid var(--line);padding:3px 2px;text-align:right;white-space:nowrap}.bibtbl td:first-child{white-space:normal;word-break:break-word}.bibtbl th:first-child,.bibtbl td:first-child{text-align:left}.bibtbl tr.me td{font-weight:700}.bibtbl tr.me{background:var(--chip)}.bibwrap{max-height:40vh;overflow:auto;margin-top:6px}.lg{font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 10px}.lg .me{font-weight:700;color:var(--ink)}.sw{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}.sw.dash{background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 8px);opacity:.7}#bibDlg{width:calc(100% - 16px);max-width:560px}#bibDlg .dlg{padding:12px}.hist{margin-top:12px}.sr{margin-top:14px}.sr h3{font-size:15px;margin:0 0 6px}
 .bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;height:110px;border-bottom:1px solid var(--line)}
 .bars div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:13px;font-weight:600}
 .bars i{display:block;background:var(--g2);border-radius:4px 4px 0 0;min-height:2px}.bars div.na{color:var(--mut);font-weight:400}.bars div.on i{background:var(--warn)}
@@ -182,21 +182,21 @@ function bibStats(){const cut=new Date();cut.setFullYear(cut.getFullYear()-3);co
  const avg=o=>{const r={};for(const a of AGES)if(o.c[a])r[a]=o.s[a]/o.c[a];return r};
  return {cut,list:[...m.values()].map(o=>({b:o.b,n:o.n,v:avg(o),c:o.c})).sort((x,y)=>y.n-x.n||x.b.localeCompare(y.b)),all:avg(all),allc:all.c}}
 function showBib(me){const S=bibStats(),L=S.list;me=String(me||'').trim();
- const W=480,H=230,pl=34,pr=10,pt=10,pb=26;let vals=[];for(const o of L)for(const a of AGES)if(o.v[a]!=null)vals.push(o.v[a]);
+ const W=480,H=240,pl=34,pr=12,pt=10,pb=26,gx=28;const COL=['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#17becf','#bcbd22','#e7969c','#6b6ecf','#ad494a','#637939','#7f7f7f','#393b79'];const cl=i=>COL[i%COL.length];let vals=[];for(const o of L)for(const a of AGES)if(o.v[a]!=null)vals.push(o.v[a]);
  const lo=vals.length?Math.max(0,Math.floor(Math.min(...vals)/10)*10):0,hi=100;
- const X=i=>pl+i*(W-pl-pr)/(AGES.length-1),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo||1);
+ const X=i=>pl+gx+i*(W-pl-pr-2*gx)/(AGES.length-1),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo||1);
  const path=v=>{let d='',pen=false;AGES.forEach((a,i)=>{if(v[a]==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v[a]).toFixed(1);pen=true});return d};
  let g='';for(let y=lo;y<=hi;y+=10)g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="var(--line)"/><text x="'+(pl-4)+'" y="'+(Y(y)+4)+'" text-anchor="end">'+y+'</text>';
  AGES.forEach((a,i)=>g+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle">'+a+' bln</text>');
- for(const o of L)if(o.b!==me)g+='<path d="'+path(o.v)+'" fill="none" stroke="var(--mut)" stroke-opacity=".35" stroke-width="1.5"/>';
- g+='<path d="'+path(S.all)+'" fill="none" stroke="var(--g2)" stroke-width="2.5" stroke-dasharray="6 4"/>';
- const mine=L.find(o=>o.b===me);if(mine){g+='<path d="'+path(mine.v)+'" fill="none" stroke="var(--warn)" stroke-width="3.5"/>';AGES.forEach((a,i)=>{if(mine.v[a]!=null)g+='<circle cx="'+X(i)+'" cy="'+Y(mine.v[a])+'" r="4" fill="var(--warn)"/>'})}
+ L.forEach((o,i)=>{if(o.b!==me)g+='<path d="'+path(o.v)+'" fill="none" stroke="'+cl(i)+'" stroke-opacity=".45" stroke-width="1.8"/>'});
+ g+='<path d="'+path(S.all)+'" fill="none" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.8" stroke-dasharray="6 4"/>';
+ const mi=L.findIndex(o=>o.b===me),mine=L[mi];if(mine){const c=cl(mi);g+='<path d="'+path(mine.v)+'" fill="none" stroke="'+c+'" stroke-width="4.5"/>';AGES.forEach((a,i)=>{if(mine.v[a]!=null)g+='<circle cx="'+X(i)+'" cy="'+Y(mine.v[a])+'" r="5" fill="'+c+'"/>'})}
  const f=v=>v==null?'—':v.toFixed(1);
  const tb='<div class="bibwrap"><table class="bibtbl"><tr><th>Jenis bibit</th><th>Stand</th>'+AGES.map(a=>'<th>'+a+'</th>').join('')+'</tr>'+
-  '<tr><td><b>Rata-rata semua</b></td><td>'+L.reduce((x,o)=>x+o.n,0)+'</td>'+AGES.map(a=>'<td>'+f(S.all[a])+'</td>').join('')+'</tr>'+
-  L.map(o=>'<tr'+(o.b===me?' class="me"':'')+'><td>'+esc(o.b)+'</td><td>'+o.n+'</td>'+AGES.map(a=>'<td>'+f(o.v[a])+'</td>').join('')+'</tr>').join('')+'</table></div>';
+  '<tr><td><i class="sw dash"></i><b>Rata-rata semua</b></td><td>'+L.reduce((x,o)=>x+o.n,0)+'</td>'+AGES.map(a=>'<td>'+f(S.all[a])+'</td>').join('')+'</tr>'+
+  L.map((o,i)=>'<tr'+(o.b===me?' class="me"':'')+'><td><i class="sw" style="background:'+cl(i)+'"></i>'+esc(o.b)+'</td><td>'+o.n+'</td>'+AGES.map(a=>'<td>'+f(o.v[a])+'</td>').join('')+'</tr>').join('')+'</table></div>';
  $('bibBody').innerHTML='<p class="note">Rata-rata SR (%) per umur, dari assessment sejak '+esc(fd(S.cut))+' (3 tahun terakhir). Hanya data Wilayah/Unit yang sudah diunduh di HP ini.</p>'+
-  (L.length?'<div class="lg"><i style="background:var(--warn)"></i>'+esc(me||'—')+(mine?' ('+mine.n+' stand)':' (tidak ada data)')+'<i style="background:var(--g2)"></i>Rata-rata semua<i style="background:var(--mut);opacity:.5"></i>Bibit lain</div><svg class="bibsvg" viewBox="0 0 '+W+' '+H+'">'+g+'</svg>'+tb:'<p class="note">Belum ada data SR dalam 3 tahun terakhir.</p>');
+  (L.length?'<div class="lg">'+(mine?'<span class="me"><i class="sw" style="background:'+cl(mi)+'"></i>'+esc(me)+' ('+mine.n+' stand)</span>':'<span>'+esc(me||'—')+': tidak ada data</span>')+'<span><i class="sw dash"></i>Rata-rata semua</span>'+L.map((o,i)=>o.b===me?'':'<span><i class="sw" style="background:'+cl(i)+';opacity:.6"></i>'+esc(o.b)+'</span>').join('')+'</div>'+'<svg class="bibsvg" viewBox="0 0 '+W+' '+H+'">'+g+'</svg>'+tb:'<p class="note">Belum ada data SR dalam 3 tahun terakhir.</p>');
  {const d=$('bibDlg');if(d.showModal)d.showModal();else d.setAttribute('open','')}}
 let CUR=null,SEL=0;
 function detailView(st,sel,note){document.body.classList.add('instand');document.body.classList.remove('showbar');CUR=st;SEL=sel||0;addRecent(st.key);const r=st.rows[SEL],r0=st.rows[0],ds=st.rows.map(x=>isoDate(x._t)).filter(Boolean).sort();
