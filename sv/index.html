@@ -94,7 +94,7 @@ async function loadQueue(){try{QUEUE=(await idbGet('queue'))||[]}catch(e){QUEUE=
 const saveQueue=()=>idbSet('queue',QUEUE);
 let SCR='';
 function homeView(){SCR='home';F=null;$('fbar').hidden=true;meta();
- const it=x=>{const r=x.rec;return '<button class="it" type="button" data-q="'+esc(x.id)+'"><b>Comp '+esc(np(r.c,'c')||'?')+' · '+esc(np(r.s,'s')||'?')+'</b> <span class="chip '+(x.st==='terkirim'?'s':'d')+'">'+(x.st==='draf'?'Draf':x.st==='antri'?'Menunggu sinyal':'Terkirim')+'</span><br><span class="note">'+esc(r.key||'kode belum lengkap')+' · Kunjungan '+esc(fdv(r.tgl))+' · '+((r.foto||[]).length)+' foto</span></button>'};
+ const it=x=>{const r=x.rec;return '<button class="it" type="button" data-q="'+esc(x.id)+'"><span class="note">'+esc(locTxt(r))+'</span><br><b>Comp '+esc(np(r.c,'c')||'?')+' · '+esc(np(r.s,'s')||'?')+'</b> <span class="chip '+(x.st==='terkirim'?'s':'d')+'">'+(x.st==='draf'?'Draf':x.st==='antri'?'Menunggu sinyal':'Terkirim')+'</span><br><span class="note">'+esc(r.key||'kode belum lengkap')+' · Kunjungan '+esc(fdv(r.tgl))+' · '+((r.foto||[]).length)+' foto</span></button>'};
  const open=QUEUE.filter(x=>x.st!=='terkirim'),sent=QUEUE.filter(x=>x.st==='terkirim');
  $('main').innerHTML=
   '<button class="btn p w" type="button" id="newBtn">+ Laporan baru</button>'+
@@ -150,8 +150,9 @@ function standSel(){const r=F.rec,W=DAFTAR.find(x=>x.w===r.w),U=W&&W.unit.find(x
  SID.slice(3).map(([k,l,ex])=>'<label class="note">'+l+' (ketik)<input class="in" id="id_'+k+'" value="'+esc(r[k]||'')+'" placeholder="cth. '+ex+'" autocapitalize="characters" autocomplete="off"'+(k==='s'?'':' inputmode="numeric"')+'></label>').join('')+'</div><div class="md" id="kode">'+kodeHtml()+'</div>'}
 function namaHtml(){const r=F.rec,L=SUPERVISOR[r.w]||[...new Set(Object.values(SUPERVISOR).flat())];
  return '<label for="namaIn">Nama Supervisor</label>'+(L.length?'<select id="namaIn">'+selO('Pilih',[...new Set([...L,...(r.nama?[r.nama]:[])])].map(x=>[x,x]),r.nama)+'</select>':'<input class="in" id="namaIn" value="'+esc(r.nama)+'" autocomplete="name">')}
+const locTxt=r=>{if(!r.w)return 'Wilayah/Unit/Block belum dipilih';setNames(r);return 'Wil '+np(r.w,'w')+' '+(r.wn||'')+' › Unit '+np(r.u,'u')+' '+(r.un||'')+' › Block '+np(r.b,'b')+' '+(r.bn||'')};
 function setNames(r){const W=DAFTAR.find(x=>x.w===r.w),U=W&&W.unit.find(x=>x.u===r.u),B=U&&U.block.find(x=>x.b===r.b);r.wn=W?W.wn:'';r.un=U?U.un:'';r.bn=B?B.bn:''}
-function kodeHtml(){const r=F.rec,ok=['w','u','b','c','s'].every(k=>np(r[k],k));return ok?'Kode stand: <b>'+esc(standKey(r))+'</b><br><span class="note">Harus sama dengan kode di Riwayat Stand (Wilayah-Unit-Block-Comp-Stand).</span>':'<span class="note">Isi Wilayah, Unit, Block, Comp dan Stand.</span>'}
+function kodeHtml(){const r=F.rec,ok=['w','u','b','c','s'].every(k=>np(r[k],k));if(r.w)setNames(r);return ok?'Kode stand: <b>'+esc(standKey(r))+'</b><br>'+esc(locTxt(r))+' › Comp '+esc(np(r.c,'c'))+' · '+esc(np(r.s,'s'))+'<br><span class="note">Harus sama dengan kode di Riwayat Stand (Wilayah-Unit-Block-Comp-Stand).</span>':'<span class="note">Isi Wilayah, Unit, Block, Comp dan Stand.</span>'}
 function ddOpts(it,v){const ex=it.opt&&MDINFO&&MDINFO.opt?MDINFO.opt[it.opt]||[]:[];return [...new Set([...it.o,...ex,...(v?[v]:[])])]}
 function detItems(it,sel){const out=[];it.o.forEach((o,i)=>{if((it.none||[]).includes(o)||!sel.includes(o))return;it.det.forEach(d=>out.push({...d,k:it.k+'_'+i+'_'+d.k,of:o}))});return out}
 function detHtml(it){const sel=Array.isArray(F.rec.ans[it.k])?F.rec.ans[it.k]:[];let h='',o0=null;for(const d of detItems(it,sel)){if(d.of!==o0){h+=(o0!==null?'</div>':'')+'<div class="det"><b>'+esc(d.of)+'</b>';o0=d.of}h+=qHtml(d)}return h+(o0!==null?'</div>':'')}
@@ -206,7 +207,7 @@ async function finish(){readForm();const r=F.rec,m=[];if(!r.key)m.push('Isi Wila
 let sending=false;
 async function sendAll(){if(sending||!navigator.onLine)return;const s=getSession();if(!s||!s.token)return;sending=true;const msg=t=>{const e=$('sendMsg');if(e)e.innerHTML=t};
  try{for(const q of QUEUE.filter(x=>x.st==='antri')){const r=q.rec;
-   for(const f of r.foto){if(f.fid)continue;msg('Mengirim foto '+(r.foto.indexOf(f)+1)+'/'+r.foto.length+' · Comp '+esc(r.c)+' '+esc(r.s)+'…');
+   for(const f of r.foto){if(f.fid)continue;msg('Mengirim foto '+(r.foto.indexOf(f)+1)+'/'+r.foto.length+' · '+esc(standKey(r))+'…');
     const j=await api({a:'svfoto_up',token:s.token,rid:r.id,n:f.n,data:String(q.full[f.n]||'').split(',')[1]||''});f.fid=j.fid;await saveQueue()}
    msg('Mengirim laporan…');setNames(r);const rec={id:r.id,key:standKey(r),unit:unitId(r),w:np(r.w,'w'),wn:r.wn,u:np(r.u,'u'),un:r.un,b:np(r.b,'b'),bn:r.bn,c:np(r.c,'c'),s:np(r.s,'s'),tgl:r.tgl,nama:r.nama,login:r.login,gps:r.gps,dibuat:r.dibuat,items:r.items,foto:r.foto.map(f=>({n:f.n,g:f.gl,cap:f.cap,fid:f.fid,thumb:f.thumb}))};
    await api({a:'svput',token:s.token,rec});q.st='terkirim';q.sent=Date.now();q.full={};await saveQueue()}
@@ -215,7 +216,7 @@ async function sendAll(){if(sending||!navigator.onLine)return;const s=getSession
  finally{sending=false;if(SCR==='home')homeView();else meta()}}
 
 /* ---------- Lihat laporan terkirim (hanya baca) ---------- */
-function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><span class="note">Comp '+esc(r.c)+' · '+esc(r.s)+(r.gps?' · GPS '+esc(gpsTxt(r.gps)):'')+'</span>';let g0='';
+function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><span class="note">'+esc(locTxt(r))+' › Comp '+esc(r.c)+' · '+esc(r.s)+(r.gps?' · GPS '+esc(gpsTxt(r.gps)):'')+'</span>';let g0='';
  for(const it of r.items||[]){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
  if(g0)h+='</table>';const fs=r.foto||[];
  for(const G of [...new Set(fs.map(f=>f.gl||f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>(f.gl||f.g)===G).map(f=>'<figure><img src="'+f.thumb+'" alt="" data-big="'+esc(f.n)+'"><figcaption class="note">'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
