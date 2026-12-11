@@ -1,10 +1,16 @@
 /* Isi tally sheet Supervisor. Ubah di sini untuk menambah/mengurangi pertanyaan.
-   tipe: pilih = pilih satu, multi = boleh lebih dari satu, angka, teks (1 baris), catatan (beberapa baris)
+   tipe: pilih = pilih satu, multi = boleh lebih dari satu, dropdown (daftar di lists.js), angka, tanggal, teks (1 baris), catatan (beberapa baris)
    Laporan yang sudah dikirim menyimpan label + jawaban apa adanya, jadi perubahan di sini tidak mengubah laporan lama. */
 const FORM=[
+{t:'Data stand',items:[
+ {k:'umur',l:'Umur tanaman',tipe:'dropdown',o:UMUR,u:'bulan'},
+ {k:'luas',l:'Luas',tipe:'angka',u:'ha'},
+ {k:'species',l:'Species',tipe:'dropdown',o:SPECIES},
+ {k:'tgl_tanam',l:'Tanggal tanam',tipe:'tanggal'},
+ {k:'data_cat',l:'Catatan data stand',tipe:'catatan'}]},
 {t:'Klon (Jenis Bibit)',items:[
- {k:'klon_sesuai',l:'Klon di lapangan sesuai dengan MD?',tipe:'pilih',o:['Sesuai','Tidak sesuai','Campuran','Tidak tahu']},
- {k:'klon_lap',l:'Klon yang terlihat di lapangan',tipe:'teks'},
+ {k:'klon_lap',l:'Jenis bibit / klon di lapangan',tipe:'teks'},
+ {k:'klon_campur',l:'Satu klon atau campuran?',tipe:'pilih',o:['Satu klon','Campuran','Tidak tahu']},
  {k:'klon_seragam',l:'Keseragaman tanaman antar klon',tipe:'pilih',o:['Seragam','Kurang seragam','Tidak seragam']},
  {k:'klon_cat',l:'Catatan klon',tipe:'catatan'}]},
 {t:'Tanah',items:[
