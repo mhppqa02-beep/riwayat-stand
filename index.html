@@ -23,13 +23,13 @@ header{background:var(--g);color:#fff;padding:12px max(4vw,14px);display:flex;ju
 header h1{margin:0;font-size:21px;line-height:1.15}header p{margin:2px 0 0;font-size:13px;opacity:.85}
 header button{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:8px;min-height:40px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer;flex:none}
 .jp{font-size:12px;color:var(--mut);font-weight:400}header .jp{color:#cfe5d8}
-.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(4vw,14px);border-bottom:1px solid var(--line)}
+body.instand:not(.showbar) .bar{display:none}.tb{display:flex;gap:8px;flex-wrap:wrap}.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(4vw,14px);border-bottom:1px solid var(--line)}
 .q,.in{width:100%;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .q:focus,.in:focus,select:focus,button:focus-visible{outline:3px solid var(--g2);outline-offset:1px}
 .sel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px;align-items:end}
 .fdl{display:flex;flex-direction:column;font-size:11px;color:var(--mut)}.fdl input{font-size:16px;min-height:44px;padding:6px;border:2px solid var(--g);border-radius:8px;background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
 select{font-size:16px;min-height:44px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
-@media(max-width:600px){.sel{grid-template-columns:repeat(2,minmax(0,1fr))}.sel .fdl{grid-column:span 2}}
+@media(max-width:600px){.sel{grid-template-columns:repeat(2,minmax(0,1fr))}}.fdl input{font-size:14px;min-height:40px;padding:4px 6px}
 main{padding:12px max(4vw,14px) 40px;max-width:1100px;margin:0 auto}
 .meta{font-size:13px;color:var(--mut);margin:4px 0 10px}
 .list{display:grid;gap:8px}@media(min-width:900px){.list{grid-template-columns:1fr 1fr}}
@@ -80,7 +80,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 <header><div><h1>Riwayat Stand PQA</h1><p id="hdmeta">Memuat data…</p></div><button id="dataBtn" type="button">Data</button></header>
 <div class="bar">
   <input class="q" id="q" type="search" placeholder="Cari: kode stand / comp / block (cth. 24 A0001)" autocomplete="off">
-  <div class="sel"><select id="sw" aria-label="Wilayah"></select><select id="su" aria-label="Unit"></select><select id="sb" aria-label="Block"></select><select id="sc" aria-label="Comp"></select><select id="ss" aria-label="Stand"></select><label class="fdl"><span>Tanggal Assessment</span><input type="date" id="fd" aria-label="Tanggal Assessment"></label></div>
+  <div class="sel"><select id="sw" aria-label="Wilayah"></select><select id="su" aria-label="Unit"></select><select id="sb" aria-label="Block"></select><select id="sc" aria-label="Comp"></select><select id="ss" aria-label="Stand"></select><label class="fdl"><span>Tgl Assessment</span><input type="date" id="fd" aria-label="Tanggal Assessment"></label></div>
 </div>
 <main id="main"></main>
 <dialog id="supDlg"><div class="dlg"><b>Info dari Supervisor</b><div id="supBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog>
@@ -126,7 +126,7 @@ function card(st){const r=st.last,rk=rekText(r);return '<button class="it" type=
 function recent(){try{const a=JSON.parse(localStorage.getItem('rs_recent2')||'[]');return a.filter(x=>Date.now()-x.t<30*864e5)}catch(e){return []}}
 function addRecent(k){try{localStorage.setItem('rs_recent2',JSON.stringify([{k,t:Date.now()},...recent().filter(x=>x.k!==k)].slice(0,30)))}catch(e){}}
 let shown=60;
-function listView(){const q=norm($('q').value);let s=fillSel();const fdv0=$('fd').value;const filt=fdv0||q||$('sw').value||$('su').value||$('sb').value||$('sc').value;let h='';
+function listView(){document.body.classList.remove('instand','showbar');const q=norm($('q').value);let s=fillSel();const fdv0=$('fd').value;const filt=fdv0||q||$('sw').value||$('su').value||$('sb').value||$('sc').value;let h='';
  if(!STANDS.length){$('main').innerHTML='<div class="empty">Belum ada data di HP ini.<br><br><br><button class="btn p" type="button" id="goData">Unduh data</button></div>';return}
  if(!filt){const rec=recent().map(x=>STANDS.find(s=>s.key===x.k)).filter(Boolean);
   h='<div class="meta">Dilihat dalam 30 hari terakhir</div>'+(rec.length?'<div class="list">'+rec.map(card).join('')+'</div>':'<div class="empty">Belum ada. Cari kode stand atau pilih Wilayah di atas.<br></div>');$('main').innerHTML=h;return}
@@ -173,13 +173,13 @@ function srStrip(rows,sel){const ages=[2,6,12,24,36],val={};for(const r of rows)
  for(const r of [...rows].reverse()){const a=+r.umur;if(ages.includes(a)&&num(r.sr)!==null)val[a]=num(r.sr)}
  return '<div class="sr"><h3>Stocking Rate per umur</h3><div class="bars">'+ages.map(a=>val[a]!=null?'<div class="'+(a===sel?'on':'')+'">'+val[a].toFixed(1)+'<i style="height:'+Math.max(2,Math.min(100,val[a]))+'%"></i></div>':'<div class="na'+(a===sel?' on':'')+'">—</div>').join('')+'</div><div class="ages">'+ages.map(a=>'<span>'+a+' bln</span>').join('')+'</div></div>'}
 let CUR=null,SEL=0;
-function detailView(st,sel,note){CUR=st;SEL=sel||0;addRecent(st.key);const r=st.rows[SEL],r0=st.rows[0],ds=st.rows.map(x=>isoDate(x._t)).filter(Boolean).sort();
- let h='<button class="btn" type="button" id="backBtn">← Kembali</button><div class="hd"><div class="note">Wil '+esc(st.w)+' '+esc(st.wn)+' › Unit '+esc(st.u)+' '+esc(st.un)+' › Block '+esc(st.b)+' '+esc(st.bn)+'</div><h2>Comp '+esc(st.c)+' · '+esc(st.s)+'</h2><div class="kv">'+kv('Luas',fx(r.luas)+' ha')+kv('Assessment',st.rows.length+' kali')+'</div>'+
+function detailView(st,sel,note){document.body.classList.add('instand');document.body.classList.remove('showbar');CUR=st;SEL=sel||0;addRecent(st.key);const r=st.rows[SEL],r0=st.rows[0],ds=st.rows.map(x=>isoDate(x._t)).filter(Boolean).sort();
+ let h='<div class="tb"><button class="btn" type="button" id="backBtn">← Kembali</button><button class="btn" type="button" id="barBtn">▼ Pilih / Filter</button></div><div class="hd"><div class="note">Wil '+esc(st.w)+' '+esc(st.wn)+' › Unit '+esc(st.u)+' '+esc(st.un)+' › Block '+esc(st.b)+' '+esc(st.bn)+'</div><h2>Comp '+esc(st.c)+' · '+esc(st.s)+'</h2><div class="kv">'+kv('Luas',fx(r.luas)+' ha')+kv('Assessment',st.rows.length+' kali')+'</div>'+
  (()=>{return '<div class="uk"><label class="pick"><small>Pilih Tanggal Assessment</small><input type="date" id="tglPick" value="'+esc(isoDate(r._t))+'" min="'+esc(ds[0]||'')+'" max="'+esc(ds[ds.length-1]||'')+'"></label><div class="age"><small class="note">Umur dari Tgl Tanam '+esc(fd(r0._b))+' s/d hari ini ('+esc(fd(new Date()))+')</small><br><b>'+esc(exactAge(r0._b))+'</b></div><button class="btn" type="button" id="supBtn">Info dari Supervisor</button></div><p class="note">Tanggal assessment yang ada: '+st.rows.map(x=>esc(fd(x._t))).join(' · ')+'</p>'+(note?'<p class="note warn">'+esc(note)+'</p>':'')})()+srStrip(st.rows.filter(x=>(x._b&&x._b.getTime())===(r._b&&r._b.getTime())),+r.umur)+
  '</div>'+asCard(fillStand(r,st.rows),hist(st.rows.filter(x=>(x._b&&x._b.getTime())===(r._b&&r._b.getTime()))));
  $('main').innerHTML=h}
 /* Panel data: unduh dari server, simpan di HP */
-async function dataView(){CUR=null;let local=null;try{local=await idbGet('index')}catch(e){}
+async function dataView(){document.body.classList.remove('instand','showbar');CUR=null;let local=null;try{local=await idbGet('index')}catch(e){}
  let h='<button class="btn" type="button" id="backBtn">← Kembali</button><div class="panel"><b>Data di HP ini</b><p class="note">'+(DEMO?'Mode demo: data contoh bawaan (Wilayah 1, 999 baris).':local?esc((local.chunks||[]).length+' bagian · diperbarui '+fdv(String(local.updated||'').slice(0,10))+' · '+(local.source||'')):'Belum ada.')+'</p>'+
   '<button class="btn p" type="button" id="chkBtn">Periksa data di server</button><div id="srv"></div></div>'+
   '<div class="panel"><b>Akun</b><p class="note">'+esc((getSession()||{}).id||'')+'</p><button class="btn" type="button" id="outBtn">Keluar</button></div>';
@@ -200,7 +200,7 @@ async function loadLocal(){if(DEMO){ingest([window.EMBED]);return}const chunks=[
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(h==='data')return dataView();if(h.startsWith('s-')){const st=STANDS.find(x=>'s-'+x.key===h);if(st){const f=$('fd').value,i=f?st.rows.findIndex(r=>isoDate(r._t)===f):-1;return detailView(st,i>0?i:0)}}CUR=null;listView()}
 const go=k=>{location.hash='s-'+k};
 $('main').addEventListener('click',e=>{const t=e.target;const b=t.closest('[data-k]');if(b)return go(b.dataset.k);if(t.closest('#supBtn')&&CUR){showSup(CUR);return}
- const id=t.id;if(id==='moreBtn'){shown+=60;listView()}else if(id==='backBtn'){history.length>1?history.back():(location.hash='')}else if(id==='goData')location.hash='data';else if(id==='chkBtn')checkServer();else if(id==='dlBtn')download();else if(id==='outBtn'||id==='reBtn'){clearSession();showLogin()}});
+ const id=t.id;if(id==='moreBtn'){shown+=60;listView()}else if(id==='barBtn'){const on=document.body.classList.toggle('showbar');t.textContent=(on?'▲ Tutup filter':'▼ Pilih / Filter');if(on)scrollTo(0,0)}else if(id==='backBtn'){history.length>1?history.back():(location.hash='')}else if(id==='goData')location.hash='data';else if(id==='chkBtn')checkServer();else if(id==='dlBtn')download();else if(id==='outBtn'||id==='reBtn'){clearSession();showLogin()}});
 $('dataBtn').addEventListener('click',()=>{location.hash='data'});
 ['sw','su','sb','sc'].forEach(id=>$(id).addEventListener('change',()=>{const o=['sw','su','sb','sc'];o.slice(o.indexOf(id)+1).forEach(x=>$(x).value='');shown=60;if(location.hash)location.hash='';else listView()}));
 $('main').addEventListener('change',e=>{if(e.target.id!=='tglPick'||!CUR||!e.target.value)return;const v=e.target.value,t=new Date(v+'T00:00:00').getTime();let bi=0,bd=Infinity;CUR.rows.forEach((x,i)=>{const d=x._t?Math.abs(x._t.getTime()-t):Infinity;if(d<bd){bd=d;bi=i}});
@@ -214,7 +214,7 @@ async function showApp(){$('login').hidden=true;$('app').hidden=false;await load
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lmsg').textContent='…';const id=$('lid').value.trim(),pw=$('lpw').value;
  try{if(DEMO)setSession({id,token:'demo',exp:Date.now()+30*864e5,h:''});else await login(id,pw);$('lpw').value='';showApp()}catch(err){$('lmsg').textContent=err.message}});
 if(getSession())showApp();else showLogin();
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!DEMO){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!DEMO){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>g.update()).catch(()=>{})}
 }
 </script>
 </body>
