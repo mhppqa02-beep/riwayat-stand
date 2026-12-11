@@ -225,12 +225,15 @@ function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+(r.jam?' '+esc(
  if(g0)h+='</table>';const fs=r.foto||[];
  for(const G of [...new Set(fs.map(f=>f.gl||f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>(f.gl||f.g)===G).map(f=>'<figure><img src="'+f.thumb+'" alt="" data-big="'+esc(f.n)+'"><figcaption class="note">'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
  return h+'</div>'}
-function sentView(q){SCR='sent';F=null;$('fbar').hidden=true;$('main').innerHTML='<button class="btn" type="button" id="homeBtn">← Daftar laporan</button><p class="note">Laporan ini sudah terkirim dan tidak bisa diubah. Tampilannya sama dengan yang dilihat di Riwayat Stand.</p>'+repHtml(q.rec);VIEW=q}
+function sentView(q){SCR='sent';F=null;$('fbar').hidden=true;$('main').innerHTML='<button class="btn" type="button" id="homeBtn">← Daftar laporan</button><p class="note">Laporan ini sudah terkirim dan tidak bisa diubah. Tampilannya sama dengan yang dilihat di Riwayat Stand.</p>'+repHtml(q.rec)+'<div class="card"><h3>Hapus laporan</h3><p class="note">Menghapus laporan ini dari server (spreadsheet, foto, Riwayat Stand) dan dari HP ini. Perlu sinyal. Tidak bisa dibatalkan.</p><button class="btn" type="button" id="delRepBtn" style="color:#b3261e;border-color:#b3261e">Hapus laporan ini</button> <span class="note" id="delMsg"></span></div>';VIEW=q}
 let VIEW=null;
 
 /* ---------- Event ---------- */
 const main=$('main');
 main.addEventListener('click',async e=>{const t=e.target,id=t.id;
+ if(id==='delRepBtn'&&VIEW){const q=VIEW,r=q.rec,m=$('delMsg');if(!navigator.onLine){m.innerHTML='<span class="err">Perlu sinyal untuk menghapus.</span>';return}
+  if(!confirm('Hapus laporan '+(r.key||'')+' ('+fdv(r.tgl)+(r.jam?' '+r.jam:'')+')? Tidak bisa dibatalkan.'))return;const s=getSession();m.textContent='Menghapus…';
+  try{await api({a:'svdel',token:s&&s.token,id:r.id,unit:unitId(r)});QUEUE=QUEUE.filter(x=>x!==q);await saveQueue();VIEW=null;homeView()}catch(err){m.innerHTML='<span class="err">Gagal: '+esc(err.message)+'</span>'}return}
  const qb=t.closest('[data-q]');if(qb){const q=QUEUE.find(x=>x.id===qb.dataset.q);if(!q)return;if(q.st==='terkirim')sentView(q);else{if(q.st==='antri')q.st='draf';q.full=q.full||{};formView(q)}return}
  const df=t.closest('[data-delf]');if(df){readForm();const n=df.dataset.delf;F.rec.foto=F.rec.foto.filter(f=>f.n!==n);delete F.full[n];$('fotoBox').innerHTML=FOTO.map(fotoHtml).join('');autosave();return}
  const bg=t.closest('[data-big]');if(bg&&VIEW){const f=VIEW.rec.foto.find(x=>x.n===bg.dataset.big);$('bigImg').src=(VIEW.full&&VIEW.full[f.n])||f.thumb;{const dl=$('imgDlg');if(dl.showModal)dl.showModal();else dl.setAttribute('open','')}
