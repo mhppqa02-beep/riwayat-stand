@@ -163,7 +163,12 @@ function asCard(r,hh){const rk=rekText(r),um=monthsSince(r._b),t=v=>v||'—',dv=
    Bila kolom Umur kosong: dari bulan sejak Tgl Tanam (≤2→2, ≤6→6, ≤12→12, ≤24→24, sisanya→36). */
 function umurKelas(u,m){if(m!=null&&m>=37)return 48;const n=num(u);if(n)return n;if(m==null||m<0)return null;return m<=2?2:m<=6?6:m<=12?12:m<=24?24:36}
 /* Info Supervisor: laporan dari aplikasi Laporan Supervisor, apa adanya. Disimpan per unit di IndexedDB 'sv:<Wilayah-Unit>'. */
-const svUnit=o=>String(o.w+'-'+o.u).replace(/[^A-Za-z0-9_-]/g,'');
+/* Kode stand dirapikan sama seperti di aplikasi Supervisor: Wilayah/Block tanpa nol di depan, Unit/Comp 2 digit, Stand huruf + 4 digit */
+function np(v,k){let s=String(v??'').trim().toUpperCase().replace(/\s+/g,'');if(!s)return '';
+ if(/^\d+$/.test(s)){const n=String(parseInt(s,10));return k==='u'||k==='c'?n.padStart(2,'0'):k==='s'?n.padStart(4,'0'):n}
+ if(k==='s'){const m=s.match(/^([A-Z]+)-?0*(\d+)$/);if(m)return m[1]+m[2].padStart(4,'0')}return s}
+const svKey=o=>['w','u','b','c','s'].map(k=>np(o[k],k)).join('-').replace(/[^A-Za-z0-9-]/g,'_');
+const svUnit=o=>(np(o.w,'w')+'-'+np(o.u,'u')).replace(/[^A-Za-z0-9_-]/g,'');
 async function svFetch(units){const s=getSession();if(DEMO||!navigator.onLine||!s||!s.token||!units.length)return false;
  const j=await api({a:'svget',token:s.token,units});for(const u of Object.keys(j.units||{}))await idbSet('sv:'+u,j.units[u]);return true}
 function svHtml(r){let h='<div class="svr"><b>Kunjungan '+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><small class="note">ID '+esc(r.login||'')+(r.diterima?' · dikirim '+esc(fd(new Date(r.diterima))):'')+(r.gps?' · GPS '+esc(Number(r.gps.lat).toFixed(6)+', '+Number(r.gps.lon).toFixed(6)):'')+'</small>';let g0='';
@@ -172,7 +177,7 @@ function svHtml(r){let h='<div class="svr"><b>Kunjungan '+esc(fdv(r.tgl))+'</b> 
  for(const G of [...new Set(fs.map(f=>f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>f.g===G).map(f=>'<figure><img src="'+esc(f.thumb||'')+'" alt="" data-fid="'+esc(f.fid||'')+'"><figcaption>'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
  return h+'</div>'}
 async function showSup(st){const u=svUnit(st),d=$('supDlg'),body=$('supBody');
- const draw=async(extra)=>{let all=[];try{all=(await idbGet('sv:'+u))||[]}catch(e){}const it=all.filter(x=>x.key===st.key).sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl))||String(b.diterima).localeCompare(String(a.diterima)));
+ const draw=async(extra)=>{let all=[];try{all=(await idbGet('sv:'+u))||[]}catch(e){}const sk=svKey(st),it=all.filter(x=>x.key===sk).sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl))||String(b.diterima).localeCompare(String(a.diterima)));
   body.innerHTML='<p class="note">Comp '+esc(st.c)+' · '+esc(st.s)+(extra?' · '+extra:'')+'</p>'+(it.length?it.map(svHtml).join(''):'<p><b>Tidak ada informasi untuk stand ini.</b></p>')};
  await draw(navigator.onLine?'memperbarui…':'offline: data tersimpan di HP');if(d.showModal)d.showModal();else d.setAttribute('open','');
  if(navigator.onLine){try{await Promise.race([svFetch([u]),new Promise((_,no)=>setTimeout(()=>no(new Error('lambat')),8000))]);await draw('terbaru dari server')}catch(e){await draw('belum bisa diperbarui, data tersimpan di HP')}}}
