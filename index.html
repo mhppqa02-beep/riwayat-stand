@@ -53,6 +53,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .ub button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.ub button[aria-pressed=true] small{color:#cfe5d8}
 .ub .lbl{font-size:12px;color:var(--mut);width:100%}
 .kv>div.tap{border:2px solid var(--g2);cursor:pointer}.kv>div.tap .l{color:var(--g2)}.bibsvg{width:100%;height:auto;display:block;margin:8px 0}.bibsvg text{font-size:11px;fill:var(--mut)}.bibtbl{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}.bibtbl th,.bibtbl td{border-bottom:1px solid var(--line);padding:3px 1px;text-align:right;white-space:nowrap;overflow:hidden}.bibtbl th:first-child{width:30%}.bibtbl th{position:sticky;top:0;z-index:1;background:var(--card);box-shadow:0 1px 0 var(--line)}.bibtbl td:first-child{white-space:normal;word-break:break-word}.bibtbl th:first-child,.bibtbl td:first-child{text-align:left}.bibtbl tr.me td{font-weight:700}.bibtbl tr.me{background:var(--chip)}.bibwrap{max-height:40vh;overflow:auto;margin-top:6px;max-width:100%}.lg{font-size:12px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 10px}.lg .me{font-weight:700;color:var(--ink)}.sw{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}.sw.dash{background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 8px);opacity:.7}#bibDlg{width:calc(100vw - 16px);max-width:560px;box-sizing:border-box;overflow-x:hidden;margin:auto}#bibDlg .dlg{padding:10px}.bibsvg{max-width:100%}.hist{margin-top:12px}.sr{margin-top:14px}.sr h3{font-size:15px;margin:0 0 6px}
+.srw{position:relative;padding-left:24px}.y50{position:absolute;left:0;bottom:-8px;font-size:12px;color:var(--mut)}.sr .ages{padding-left:24px}
 .bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;height:110px;border-bottom:1px solid var(--line)}
 .bars div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:13px;font-weight:600}
 .bars i{display:block;background:var(--g2);border-radius:4px 4px 0 0;min-height:2px}.bars div.na{color:var(--mut);font-weight:400}.bars div.on i{background:var(--warn)}
@@ -98,6 +99,7 @@ const fz=(v,d=2)=>{const n=num(v);return !n?'—':n.toFixed(d)};
 function toDate(v){const s=isoDate(v);const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],m[2]-1,+m[3]):null}
 const fd=d=>d?d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear():'—';
 const fdv=v=>fd(toDate(v));
+const p2=n=>String(n).padStart(2,'0'),fdt=d=>d?fd(d)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()):'—';
 const monthsSince=d=>{if(!d)return null;const t=new Date();return (t.getFullYear()-d.getFullYear())*12+(t.getMonth()-d.getMonth())-(t.getDate()<d.getDate()?1:0)};
 const norm=s=>String(s??'').toLowerCase().replace(/\s+/g,' ').trim();
 const KI=Object.fromEntries(KEYS.map((k,i)=>[k,i]));
@@ -171,8 +173,8 @@ const svKey=o=>['w','u','b','c','s'].map(k=>np(o[k],k)).join('-').replace(/[^A-Z
 const svUnit=o=>(np(o.w,'w')+'-'+np(o.u,'u')).replace(/[^A-Za-z0-9_-]/g,'');
 async function svFetch(units){const s=getSession();if(DEMO||!navigator.onLine||!s||!s.token||!units.length)return false;
  const j=await api({a:'svget',token:s.token,units});for(const u of Object.keys(j.units||{}))await idbSet('sv:'+u,j.units[u]);return true}
-function svHtml(r){let h='<div class="svr"><b>Kunjungan '+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><small class="note">ID '+esc(r.login||'')+(r.diterima?' · dikirim '+esc(fd(new Date(r.diterima))):'')+(r.gps?' · GPS '+esc(Number(r.gps.lat).toFixed(6)+', '+Number(r.gps.lon).toFixed(6)):'')+'</small>';let g0='';
- for(const it of r.items||[]){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
+function svHtml(r){let h='<div class="svr"><b>Kunjungan '+esc(fdv(r.tgl))+(r.jam?' '+esc(r.jam):'')+'</b> · '+esc(r.nama||'')+'<br><small class="note">ID '+esc(r.login||'')+(r.diterima?' · dikirim '+esc(fdt(new Date(r.diterima))):'')+(r.gps?' · GPS '+esc(Number(r.gps.lat).toFixed(6)+', '+Number(r.gps.lon).toFixed(6)):'')+'</small>';let g0='';
+ for(const it of (r.items||[]).filter(x=>x.g!=='Waktu kunjungan')){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
  if(g0)h+='</table>';const fs=r.foto||[];
  for(const G of [...new Set(fs.map(f=>f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>f.g===G).map(f=>'<figure><img src="'+esc(f.thumb||'')+'" alt="" data-fid="'+esc(f.fid||'')+'"><figcaption>'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
  return h+'</div>'}
@@ -188,7 +190,7 @@ function exactAge(b){if(!b)return 'Tgl Tanam tidak ada';const m=monthsSince(b),t
 /* Grafik SR per umur (seperti versi pertama): kolom SR 2/6/12 + SR dari assessment umur itu */
 function srStrip(rows,sel){const ages=[2,6,12,24,36],val={};for(const r of rows){if(num(r.sr2)&&val[2]==null)val[2]=num(r.sr2);if(num(r.sr6)&&val[6]==null)val[6]=num(r.sr6);if(num(r.sr12)&&val[12]==null)val[12]=num(r.sr12)}
  for(const r of [...rows].reverse()){const a=+r.umur;if(ages.includes(a)&&num(r.sr)!==null)val[a]=num(r.sr)}
- return '<div class="sr"><h3>Stocking Rate per umur</h3><div class="bars">'+ages.map(a=>val[a]!=null?'<div class="'+(a===sel?'on':'')+'">'+val[a].toFixed(1)+'<i style="height:'+Math.max(2,Math.min(100,val[a]))+'%"></i></div>':'<div class="na'+(a===sel?' on':'')+'">—</div>').join('')+'</div><div class="ages">'+ages.map(a=>'<span>'+a+' bln</span>').join('')+'</div></div>'}
+ return '<div class="sr"><h3>Stocking Rate per umur</h3><div class="srw"><span class="y50">50</span><div class="bars">'+ages.map(a=>val[a]!=null?'<div class="'+(a===sel?'on':'')+'">'+val[a].toFixed(1)+'<i style="height:'+Math.max(2,Math.min(100,(val[a]-50)*2))+'%"></i></div>':'<div class="na'+(a===sel?' on':'')+'">—</div>').join('')+'</div></div><div class="ages">'+ages.map(a=>'<span>'+a+' bln</span>').join('')+'</div></div>'}
 const AGES=[2,6,12,24,36];
 function standSR(rows){const val={};for(const r of rows){if(num(r.sr2)!==null&&val[2]==null)val[2]=num(r.sr2);if(num(r.sr6)!==null&&val[6]==null)val[6]=num(r.sr6);if(num(r.sr12)!==null&&val[12]==null)val[12]=num(r.sr12)}
  for(const r of [...rows].reverse()){const a=+r.umur;if(AGES.includes(a)&&num(r.sr)!==null)val[a]=num(r.sr)}return val}

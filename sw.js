@@ -1,5 +1,5 @@
 /* Simpan kerangka aplikasi agar bisa dibuka tanpa sinyal. Data ada di IndexedDB. */
-const V='rs-v23';
+const V='rs-v24';
 const FILES=['./','index.html','config.js','fields.js','common.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 /* Ambil langsung dari server (bukan cache browser) saat memasang versi baru */
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
