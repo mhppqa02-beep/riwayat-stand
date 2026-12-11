@@ -52,7 +52,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .ub button small{display:block;font-size:11px;color:var(--mut)}
 .ub button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.ub button[aria-pressed=true] small{color:#cfe5d8}
 .ub .lbl{font-size:12px;color:var(--mut);width:100%}
-.hist{margin-top:12px}.sr{margin-top:14px}.sr h3{font-size:15px;margin:0 0 6px}
+.kv>div.tap{border:2px solid var(--g2);cursor:pointer}.kv>div.tap .l{color:var(--g2)}.bibsvg{width:100%;height:auto;display:block;margin:8px 0}.bibsvg text{font-size:11px;fill:var(--mut)}.bibtbl{width:100%;border-collapse:collapse;font-size:13px}.bibtbl th,.bibtbl td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:right}.bibtbl th:first-child,.bibtbl td:first-child{text-align:left}.bibtbl tr.me td{font-weight:700;color:var(--warn)}.bibwrap{max-height:40vh;overflow:auto;margin-top:6px}.lg{font-size:12px;color:var(--mut)}.lg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin:0 4px 0 8px}.hist{margin-top:12px}.sr{margin-top:14px}.sr h3{font-size:15px;margin:0 0 6px}
 .bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;height:110px;border-bottom:1px solid var(--line)}
 .bars div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:13px;font-weight:600}
 .bars i{display:block;background:var(--g2);border-radius:4px 4px 0 0;min-height:2px}.bars div.na{color:var(--mut);font-weight:400}.bars div.on i{background:var(--warn)}
@@ -83,7 +83,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
   <div class="sel"><select id="sw" aria-label="Wilayah"></select><select id="su" aria-label="Unit"></select><select id="sb" aria-label="Block"></select><select id="sc" aria-label="Comp"></select><select id="ss" aria-label="Stand"></select><label class="fdl"><span>Tgl Assessment</span><input type="date" id="fd" aria-label="Tanggal Assessment"></label></div>
 </div>
 <main id="main"></main>
-<dialog id="supDlg"><div class="dlg"><b>Info dari Supervisor</b><div id="supBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog>
+<dialog id="bibDlg"><div class="dlg"><b>SR per umur menurut Jenis Bibit</b><div id="bibBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog><dialog id="supDlg"><div class="dlg"><b>Info dari Supervisor</b><div id="supBody"></div><form method="dialog"><button class="btn p">Tutup</button></form></div></dialog>
 </div>
 <script src="config.js"></script><script src="fields.js"></script><script src="common.js"></script>
 <script>
@@ -150,7 +150,7 @@ function fillStand(r,rows){const o=Object.assign({},r),bk=x=>x._b?x._b.getTime()
 function asCard(r,hh){const rk=rekText(r),um=monthsSince(r._b),t=v=>v||'—',dv=v=>v?fdv(v):'—';
  return '<div class="as"><div class="big"><small>Tanggal Assessment</small>'+esc(fd(r._t))+'</div><div class="row"><span class="chip">Umur '+esc(r.umur)+' bulan</span><span class="chip">'+esc(r.jenis||'—')+'</span>'+(r.ro?'<span class="chip">RO '+esc(r.ro)+'</span>':'')+'</div>'+
  g('Assessment',[kv('Jenis assessment',t(r.jenis)),kv('Umur saat assessment',r.umur?r.umur+' bulan':'—'),kv('Bulan/Tahun RO',t(r.ro)),kv('Luas',fx(r.luas)+' ha')])+
- g('Tanaman & lahan',[kv('Species',t(r.sp)),kv('Jenis bibit / klon',t(r.bibit)),kv('Planting Supervisor',t(r.ps)),kv('Planting Contractor',t(r.pc)),kv('Jenis lahan',t(r.lahan)),kv('Soil type',t(r.soil)),kv('Site class',t(r.site)),kv('Topografi',t(r.topo)),kv('Umur dari Tgl Tanam s/d hari ini ('+fd(new Date())+')',r._b?exactAge(r._b):'—')])+
+ g('Tanaman & lahan',[kv('Species',t(r.sp)),'<div class="tap" data-bib="'+esc(r.bibit||'')+'"><small class="l">Jenis bibit / klon · ketuk untuk grafik SR</small><span class="v">'+esc(t(r.bibit))+'</span></div>',kv('Planting Supervisor',t(r.ps)),kv('Planting Contractor',t(r.pc)),kv('Jenis lahan',t(r.lahan)),kv('Soil type',t(r.soil)),kv('Site class',t(r.site)),kv('Topografi',t(r.topo)),kv('Umur dari Tgl Tanam s/d hari ini ('+fd(new Date())+')',r._b?exactAge(r._b):'—')])+
  g('Tanggal BAP',[kv('BAP Tanam',dv(r.bapT||r.bap)),kv('BAP Sulam',dv(r.bapS)),kv('BAP PY1',dv(r.py1)),kv('BAP PYK1',dv(r.pyk1)),kv('BAP PY2',dv(r.py2)),kv('BAP PYK2',dv(r.pyk2)),kv('BAP PY3',dv(r.py3)),kv('BAP PYK3',dv(r.pyk3)),kv('BAP PY4',dv(r.py4)),kv('BAP PYK4',dv(r.pyk4))])+
  g('Strip',[kv('Total strip',t(r.strip)),kv('Intensitas',r.intens?fx(r.intens)+' %':'—'),kv('Panjang strip/stand',r.pstrip?fx(r.pstrip,1)+' m':'—')])+
  g('Hidup & SR',[kv('Stocking Rate',fx(r.sr)+' %'),kv('Hidup',fx(r.hidup)+' %'),kv('Mati',fx(r.mati)+' %')])+(hh||'')+
@@ -172,6 +172,32 @@ function exactAge(b){if(!b)return 'Tgl Tanam tidak ada';const m=monthsSince(b),t
 function srStrip(rows,sel){const ages=[2,6,12,24,36],val={};for(const r of rows){if(num(r.sr2)&&val[2]==null)val[2]=num(r.sr2);if(num(r.sr6)&&val[6]==null)val[6]=num(r.sr6);if(num(r.sr12)&&val[12]==null)val[12]=num(r.sr12)}
  for(const r of [...rows].reverse()){const a=+r.umur;if(ages.includes(a)&&num(r.sr)!==null)val[a]=num(r.sr)}
  return '<div class="sr"><h3>Stocking Rate per umur</h3><div class="bars">'+ages.map(a=>val[a]!=null?'<div class="'+(a===sel?'on':'')+'">'+val[a].toFixed(1)+'<i style="height:'+Math.max(2,Math.min(100,val[a]))+'%"></i></div>':'<div class="na'+(a===sel?' on':'')+'">—</div>').join('')+'</div><div class="ages">'+ages.map(a=>'<span>'+a+' bln</span>').join('')+'</div></div>'}
+const AGES=[2,6,12,24,36];
+function standSR(rows){const val={};for(const r of rows){if(num(r.sr2)!==null&&val[2]==null)val[2]=num(r.sr2);if(num(r.sr6)!==null&&val[6]==null)val[6]=num(r.sr6);if(num(r.sr12)!==null&&val[12]==null)val[12]=num(r.sr12)}
+ for(const r of [...rows].reverse()){const a=+r.umur;if(AGES.includes(a)&&num(r.sr)!==null)val[a]=num(r.sr)}return val}
+function bibStats(){const cut=new Date();cut.setFullYear(cut.getFullYear()-3);const m=new Map(),all={s:{},c:{}};
+ for(const st of STANDS){const rows=st.rows.filter(r=>r._t&&r._t>=cut);if(!rows.length)continue;const b=String((rows.find(r=>r.bibit)||{}).bibit||'').trim();if(!b)continue;
+  const v=standSR(rows);if(!Object.keys(v).length)continue;let o=m.get(b);if(!o){o={b,n:0,s:{},c:{}};m.set(b,o)}o.n++;
+  for(const a of AGES)if(v[a]!=null){o.s[a]=(o.s[a]||0)+v[a];o.c[a]=(o.c[a]||0)+1;all.s[a]=(all.s[a]||0)+v[a];all.c[a]=(all.c[a]||0)+1}}
+ const avg=o=>{const r={};for(const a of AGES)if(o.c[a])r[a]=o.s[a]/o.c[a];return r};
+ return {cut,list:[...m.values()].map(o=>({b:o.b,n:o.n,v:avg(o),c:o.c})).sort((x,y)=>y.n-x.n||x.b.localeCompare(y.b)),all:avg(all),allc:all.c}}
+function showBib(me){const S=bibStats(),L=S.list;me=String(me||'').trim();
+ const W=480,H=230,pl=34,pr=10,pt=10,pb=26;let vals=[];for(const o of L)for(const a of AGES)if(o.v[a]!=null)vals.push(o.v[a]);
+ const lo=vals.length?Math.max(0,Math.floor(Math.min(...vals)/10)*10):0,hi=100;
+ const X=i=>pl+i*(W-pl-pr)/(AGES.length-1),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo||1);
+ const path=v=>{let d='',pen=false;AGES.forEach((a,i)=>{if(v[a]==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v[a]).toFixed(1);pen=true});return d};
+ let g='';for(let y=lo;y<=hi;y+=10)g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="var(--line)"/><text x="'+(pl-4)+'" y="'+(Y(y)+4)+'" text-anchor="end">'+y+'</text>';
+ AGES.forEach((a,i)=>g+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle">'+a+' bln</text>');
+ for(const o of L)if(o.b!==me)g+='<path d="'+path(o.v)+'" fill="none" stroke="var(--mut)" stroke-opacity=".35" stroke-width="1.5"/>';
+ g+='<path d="'+path(S.all)+'" fill="none" stroke="var(--g2)" stroke-width="2.5" stroke-dasharray="6 4"/>';
+ const mine=L.find(o=>o.b===me);if(mine){g+='<path d="'+path(mine.v)+'" fill="none" stroke="var(--warn)" stroke-width="3.5"/>';AGES.forEach((a,i)=>{if(mine.v[a]!=null)g+='<circle cx="'+X(i)+'" cy="'+Y(mine.v[a])+'" r="4" fill="var(--warn)"/>'})}
+ const f=v=>v==null?'—':v.toFixed(1);
+ const tb='<div class="bibwrap"><table class="bibtbl"><tr><th>Jenis bibit</th><th>Stand</th>'+AGES.map(a=>'<th>'+a+'</th>').join('')+'</tr>'+
+  '<tr><td><b>Rata-rata semua</b></td><td>'+L.reduce((x,o)=>x+o.n,0)+'</td>'+AGES.map(a=>'<td>'+f(S.all[a])+'</td>').join('')+'</tr>'+
+  L.map(o=>'<tr'+(o.b===me?' class="me"':'')+'><td>'+esc(o.b)+'</td><td>'+o.n+'</td>'+AGES.map(a=>'<td>'+f(o.v[a])+'</td>').join('')+'</tr>').join('')+'</table></div>';
+ $('bibBody').innerHTML='<p class="note">Rata-rata SR (%) per umur, dari assessment sejak '+esc(fd(S.cut))+' (3 tahun terakhir). Hanya data Wilayah/Unit yang sudah diunduh di HP ini.</p>'+
+  (L.length?'<div class="lg"><i style="background:var(--warn)"></i>'+esc(me||'—')+(mine?' ('+mine.n+' stand)':' (tidak ada data)')+'<i style="background:var(--g2)"></i>Rata-rata semua<i style="background:var(--mut);opacity:.5"></i>Bibit lain</div><svg class="bibsvg" viewBox="0 0 '+W+' '+H+'">'+g+'</svg>'+tb:'<p class="note">Belum ada data SR dalam 3 tahun terakhir.</p>');
+ {const d=$('bibDlg');if(d.showModal)d.showModal();else d.setAttribute('open','')}}
 let CUR=null,SEL=0;
 function detailView(st,sel,note){document.body.classList.add('instand');document.body.classList.remove('showbar');CUR=st;SEL=sel||0;addRecent(st.key);const r=st.rows[SEL],r0=st.rows[0],ds=st.rows.map(x=>isoDate(x._t)).filter(Boolean).sort();
  let h='<div class="tb"><button class="btn" type="button" id="backBtn">← Kembali</button><button class="btn" type="button" id="barBtn">▼ Pilih / Filter</button></div><div class="hd"><div class="note">Wil '+esc(st.w)+' '+esc(st.wn)+' › Unit '+esc(st.u)+' '+esc(st.un)+' › Block '+esc(st.b)+' '+esc(st.bn)+'</div><h2>Comp '+esc(st.c)+' · '+esc(st.s)+'</h2><div class="kv">'+kv('Luas',fx(r.luas)+' ha')+kv('Assessment',st.rows.length+' kali')+'</div>'+
@@ -199,7 +225,7 @@ async function download(){const box=$('srv'),ix=box._ix,s=getSession();const ids
 async function loadLocal(){if(DEMO){ingest([window.EMBED]);return}const chunks=[];try{const ix=await idbGet('index');for(const c of (ix&&ix.chunks)||[]){const t=await idbGet('chunk:'+c.id);if(t)chunks.push(JSON.parse(t))}}catch(e){}ingest(chunks)}
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(h==='data')return dataView();if(h.startsWith('s-')){const st=STANDS.find(x=>'s-'+x.key===h);if(st){const f=$('fd').value,i=f?st.rows.findIndex(r=>isoDate(r._t)===f):-1;return detailView(st,i>0?i:0)}}CUR=null;listView()}
 const go=k=>{location.hash='s-'+k};
-$('main').addEventListener('click',e=>{const t=e.target;const b=t.closest('[data-k]');if(b)return go(b.dataset.k);if(t.closest('#supBtn')&&CUR){showSup(CUR);return}
+$('main').addEventListener('click',e=>{const t=e.target;const b=t.closest('[data-k]');if(b)return go(b.dataset.k);if(t.closest('#supBtn')&&CUR){showSup(CUR);return}{const bb=t.closest('[data-bib]');if(bb){showBib(bb.dataset.bib);return}}
  const id=t.id;if(id==='moreBtn'){shown+=60;listView()}else if(id==='barBtn'){const on=document.body.classList.toggle('showbar');t.textContent=(on?'▲ Tutup filter':'▼ Pilih / Filter');if(on)scrollTo(0,0)}else if(id==='backBtn'){history.length>1?history.back():(location.hash='')}else if(id==='goData')location.hash='data';else if(id==='chkBtn')checkServer();else if(id==='dlBtn')download();else if(id==='outBtn'||id==='reBtn'){clearSession();showLogin()}});
 $('dataBtn').addEventListener('click',()=>{location.hash='data'});
 ['sw','su','sb','sc'].forEach(id=>$(id).addEventListener('change',()=>{const o=['sw','su','sb','sc'];o.slice(o.indexOf(id)+1).forEach(x=>$(x).value='');shown=60;if(location.hash)location.hash='';else listView()}));
