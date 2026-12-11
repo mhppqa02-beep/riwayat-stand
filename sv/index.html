@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Supervisor PQA</title>
+<meta name="theme-color" content="#7a4a00">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#14110b);--card:light-dark(#fff,#1f1a12);--ink:light-dark(#1a140a,#f2ece0);--mut:light-dark(#62584a,#b5a891);--line:light-dark(#e0d8c8,#3a3123);--a:#7a4a00;--a2:light-dark(#9a5d00,#f0b44c);--g:light-dark(#1d7a52,#5bd49a);--bad:light-dark(#b3261e,#ff8a80);--chip:light-dark(#f1e8d6,#2b2316)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;overflow-x:clip}
+header{background:var(--a);color:#fff;padding:12px max(4vw,14px);display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px;line-height:1.15}header p{margin:2px 0 0;font-size:13px;opacity:.9}
+header button{background:transparent;color:#fff;border:1px solid #ffffff77;border-radius:8px;min-height:40px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer;flex:none}
+main{padding:12px max(4vw,14px) 90px;max-width:760px;margin:0 auto}
+.in,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.in:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--a2);outline-offset:1px}
+.btn{font:inherit;min-height:46px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.p{background:var(--a);color:#fff;border-color:var(--a)}.btn.w{width:100%;margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.card h3{margin:0 0 8px;font-size:16px;color:var(--a2)}
+.note{font-size:13px;color:var(--mut)}.err{color:var(--bad)}.ok{color:var(--g)}
+.q{margin-top:12px}.q>label,.q>.lb{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:99px;padding:6px 12px;min-height:42px;font-size:15px;cursor:pointer;background:var(--card)}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts label:has(input:checked){background:var(--a);border-color:var(--a);color:#fff}
+.num{display:flex;align-items:center;gap:8px}.num .in{max-width:160px}
+.sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:600px){.sel{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.md{background:var(--chip);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}
+.ph figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--chip)}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.ph figcaption{padding:4px}.ph figcaption input{font-size:13px;padding:4px 6px;border-width:1px}
+.ph button{width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--bad);font:inherit;font-size:13px;padding:6px;cursor:pointer}
+.addph{display:flex;align-items:center;justify-content:center;border:2px dashed var(--a2);border-radius:10px;min-height:96px;color:var(--a2);font-weight:600;cursor:pointer;text-align:center;padding:8px}
+.addph input{display:none}
+.it{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;margin-top:8px}
+.it b{font-size:17px}.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--chip);margin-left:4px}
+.chip.d{background:light-dark(#fff1d6,#3a2c10);color:var(--a2)}.chip.s{background:light-dark(#dff3e8,#123222);color:var(--g)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px max(4vw,14px);display:flex;gap:8px;z-index:6}.bar .btn{flex:1}
+/* Tampilan laporan (hanya baca), sama dengan yang dilihat di Riwayat Stand */
+.svr{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
+.svr h4{margin:10px 0 4px;font-size:13px;color:var(--a2)}
+.svr table{width:100%;border-collapse:collapse;font-size:14px}.svr td{border-bottom:1px solid var(--line);padding:4px 2px;vertical-align:top}.svr td:first-child{color:var(--mut);width:48%}
+.svr .ph img{cursor:zoom-in}
+#login{max-width:420px;margin:8vh auto;padding:0 16px}#login .in{margin-top:10px}#login .btn{width:100%;margin-top:12px}
+.panel label{display:flex;gap:10px;align-items:center;min-height:44px;border-bottom:1px solid var(--line)}.panel input[type=checkbox]{width:22px;height:22px}
+dialog{border:0;padding:0;background:transparent;max-width:100vw;max-height:100vh}dialog img{max-width:96vw;max-height:86vh;display:block;border-radius:8px}dialog form{text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1 style="font-size:24px;margin:0">Laporan Supervisor PQA</h1><p class="note">Masuk dengan ID dan sandi. Masuk pertama kali harus ada sinyal.</p>
+  <form id="lf"><input class="in" id="lid" placeholder="ID" autocomplete="username" required><input class="in" id="lpw" type="password" placeholder="Sandi" autocomplete="current-password" required><button class="btn p" type="submit">Masuk</button></form>
+  <p class="note" id="lmsg"></p>
+</div>
+<div id="app" hidden>
+<header><div><h1>Laporan Supervisor</h1><p id="hdmeta"></p></div><button id="dataBtn" type="button">Data stand</button></header>
+<main id="main"></main>
+<div class="bar" id="fbar" hidden><button class="btn" type="button" id="draftBtn">Simpan draf</button><button class="btn p" type="button" id="doneBtn">Selesai & kirim</button></div>
+</div>
+<dialog id="imgDlg"><img id="bigImg" alt=""><form method="dialog"><button class="btn p">Tutup</button></form></dialog>
+<script src="config.js"></script><script src="fields.js"></script><script src="common.js"></script><script src="form.js"></script>
+<script>
+{
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toDate(v){const s=isoDate(v);const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],m[2]-1,+m[3]):null}
+const fd=d=>d?d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear():'—';
+const fdv=v=>fd(toDate(v));
+const today=()=>isoDate(new Date());
+/* Kunci stand dan unit: harus sama persis dengan aplikasi Riwayat Stand */
+const standKey=o=>[o.w,o.u,o.b,o.c,o.s].join('-').replace(/[^A-Za-z0-9-]/g,'_');
+const unitId=o=>String(o.w+'-'+o.u).replace(/[^A-Za-z0-9_-]/g,'');
+let STANDS=[],F=null; /* F = laporan yang sedang diisi */
+
+/* ---------- Data stand dari MD (hanya daftar stand + info singkat) ---------- */
+async function loadStands(){try{STANDS=(await idbGet('stands'))||[]}catch(e){STANDS=[]}}
+function meta(){const q=QUEUE.filter(x=>x.st!=='terkirim').length;$('hdmeta').textContent=(STANDS.length?STANDS.length+' stand di HP':'Belum ada data stand')+' · '+(navigator.onLine?'online':'offline')+(q?' · '+q+' belum terkirim':'')}
+async function dataView(){SCR='data';F=null;$('fbar').hidden=true;
+ $('main').innerHTML='<button class="btn" type="button" id="homeBtn">← Kembali</button><div class="card panel"><h3>Daftar stand (dari MD)</h3><p class="note">Diperlukan untuk memilih stand saat mengisi laporan. Unduh sekali saat ada sinyal.</p><p class="note">'+(STANDS.length?STANDS.length+' stand tersimpan di HP ini.':'Belum ada.')+'</p><button class="btn p" type="button" id="chkBtn">Periksa data di server</button><div id="srv"></div></div>'+
+ '<div class="card"><h3>Akun</h3><p class="note">'+esc((getSession()||{}).id||'')+'</p><button class="btn" type="button" id="outBtn">Keluar</button></div>'}
+async function checkServer(){const box=$('srv');box.innerHTML='<p class="note">Menghubungi server…</p>';const s=getSession();
+ try{const j=await api({a:'index',token:s&&s.token});const ix=j.index;if(!ix){box.innerHTML='<p class="note">Server belum punya data.</p>';return}
+  const units=new Map();ix.chunks.forEach(c=>{const u=unitId(c);if(!units.has(u))units.set(u,{u,c,ids:[],n:0});const o=units.get(u);o.ids.push(c.id);o.n+=c.n});
+  const have=new Set(STANDS.map(unitId));
+  box.innerHTML='<p class="note">Pilih Wilayah/Unit tempat Anda bekerja.</p>'+[...units.values()].map(o=>'<label><input type="checkbox" value="'+esc(o.ids.join(','))+'" '+(have.has(o.u)?'checked':'')+'> Wil '+esc(o.c.w+' '+o.c.wn)+' · Unit '+esc(o.c.u+' '+o.c.un)+'</label>').join('')+
+   '<button class="btn p w" type="button" id="dlBtn">Unduh daftar stand</button><p class="note" id="dlMsg"></p>'}
+ catch(e){box.innerHTML='<p class="note err">'+esc(e.message)+'</p>'+(/masuk/i.test(e.message)?'<button class="btn" type="button" id="reBtn">Masuk lagi</button>':'')}}
+async function download(){const ids=[...$('srv').querySelectorAll('input:checked')].flatMap(x=>x.value.split(','));if(!ids.length)return;const s=getSession();
+ try{const m=new Map(),KI=Object.fromEntries(KEYS.map((k,i)=>[k,i]));
+  for(let i=0;i<ids.length;i++){$('dlMsg').textContent='Mengunduh '+(i+1)+'/'+ids.length+'…';const ch=await api({a:'get',token:s.token,id:ids[i]});if(!ch.rows)throw new Error('Data rusak: '+ids[i]);
+   const ci=k=>ch.cols.indexOf(k);
+   for(const r of ch.rows){const o={};for(const k of ['w','wn','u','un','b','bn','c','s','sp','bibit','bapT','bap','tgl','umur','luas'])o[k]=ci(k)>=0?(r[ci(k)]??''):'';if(!o.s)continue;
+    const key=standKey(o),t=isoDate(o.tgl);const old=m.get(key);
+    if(!old||t>old.tgl){m.set(key,{key,w:o.w,wn:o.wn,u:o.u,un:o.un,b:o.b,bn:o.bn,c:o.c,s:o.s,sp:o.sp||(old&&old.sp)||'',bibit:o.bibit||(old&&old.bibit)||'',tanam:isoDate(o.bapT||o.bap)||(old&&old.tanam)||'',tgl:t,umur:o.umur,luas:o.luas||(old&&old.luas)||''})}
+    else{for(const [k,v] of [['sp',o.sp],['bibit',o.bibit],['luas',o.luas]])if(!old[k]&&v)old[k]=v;if(!old.tanam)old.tanam=isoDate(o.bapT||o.bap)}}}
+  STANDS=[...m.values()].sort((a,b)=>(a.w+a.u+a.b+a.c+a.s).localeCompare(b.w+b.u+b.b+b.c+b.s,undefined,{numeric:true}));
+  await idbSet('stands',STANDS);$('dlMsg').innerHTML='<span class="ok">Tersimpan: '+STANDS.length+' stand. Bisa dipakai tanpa sinyal.</span>';meta()}
+ catch(e){$('dlMsg').innerHTML='<span class="err">Gagal: '+esc(e.message)+'</span>'}}
+
+/* ---------- Antrian laporan di HP ---------- */
+let QUEUE=[]; /* [{id,st:'draf'|'antri'|'terkirim',rec,full:{n:dataURL}}] */
+async function loadQueue(){try{QUEUE=(await idbGet('queue'))||[]}catch(e){QUEUE=[]}
+ const cut=Date.now()-60*864e5;QUEUE=QUEUE.filter(x=>x.st!=='terkirim'||!x.sent||x.sent>cut)}
+const saveQueue=()=>idbSet('queue',QUEUE);
+let SCR='';
+function homeView(){SCR='home';F=null;$('fbar').hidden=true;meta();
+ const it=x=>{const r=x.rec;return '<button class="it" type="button" data-q="'+esc(x.id)+'"><b>Comp '+esc(r.c||'?')+' · '+esc(r.s||'?')+'</b> <span class="chip '+(x.st==='terkirim'?'s':'d')+'">'+(x.st==='draf'?'Draf':x.st==='antri'?'Menunggu sinyal':'Terkirim')+'</span><br><span class="note">'+esc(r.un||'')+' · Kunjungan '+esc(fdv(r.tgl))+' · '+((r.foto||[]).length)+' foto</span></button>'};
+ const open=QUEUE.filter(x=>x.st!=='terkirim'),sent=QUEUE.filter(x=>x.st==='terkirim');
+ $('main').innerHTML=(STANDS.length?'':'<div class="card"><b>Belum ada daftar stand.</b><p class="note">Tekan "Data stand" di atas dan unduh saat ada sinyal.</p></div>')+
+  '<button class="btn p w" type="button" id="newBtn">+ Laporan baru</button>'+
+  (open.some(x=>x.st==='antri')?'<button class="btn w" type="button" id="sendBtn">Kirim sekarang</button><p class="note" id="sendMsg"></p>':'')+
+  '<div class="card"><h3>Belum terkirim</h3>'+(open.length?open.map(it).join(''):'<p class="note">Tidak ada.</p>')+'</div>'+
+  '<div class="card"><h3>Terkirim (60 hari terakhir)</h3>'+(sent.length?sent.map(it).join(''):'<p class="note">Belum ada.</p>')+'</div>'}
+
+/* ---------- Formulir ---------- */
+function newRec(){const s=getSession()||{};return {id:'SV'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase(),tgl:today(),nama:localStorage.getItem('sv_nama')||'',login:s.id||'',ans:{},foto:[],gps:null}}
+const uq=(arr,f,l)=>{const m=new Map();arr.forEach(x=>{if(!m.has(f(x)))m.set(f(x),l(x))});return [...m].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true}))};
+const op=(lab,items,val)=>'<option value="">'+lab+'</option>'+items.map(([v,l])=>'<option value="'+esc(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+esc(l)+'</option>').join('');
+function standSel(){const r=F.rec;let s=STANDS;let h='<div class="sel">';
+ h+='<select id="pw">'+op('Wilayah',uq(s,x=>x.w,x=>x.w+' '+x.wn),r.w)+'</select>';if(r.w)s=s.filter(x=>x.w===r.w);
+ h+='<select id="pu">'+op('Unit',uq(s,x=>x.u,x=>x.u+' '+x.un),r.u)+'</select>';if(r.u)s=s.filter(x=>x.u===r.u);
+ h+='<select id="pb">'+op('Block',uq(s,x=>x.b,x=>x.b+' '+x.bn),r.b)+'</select>';if(r.b)s=s.filter(x=>x.b===r.b);
+ h+='<select id="pc">'+op('Comp',uq(s,x=>x.c,x=>'Comp '+x.c),r.c)+'</select>';if(r.c)s=s.filter(x=>x.c===r.c);
+ h+='<select id="ps">'+op('Stand',s.map(x=>[x.s,x.s]),r.s)+'</select></div>';
+ const st=STANDS.find(x=>x.key===r.key);
+ if(st){const mon=st.tanam?Math.max(0,Math.round((Date.now()-toDate(st.tanam))/864e5/30.44)):null;h+='<div class="md">Info MD: '+esc([st.sp,st.bibit].filter(Boolean).join(' · ')||'—')+' · Luas '+esc(st.luas||'—')+' ha · Tanam '+esc(fdv(st.tanam))+(mon!=null?' (±'+mon+' bulan)':'')+' · Assessment terakhir '+esc(fdv(st.tgl))+'</div>'}
+ else if(!STANDS.length)h+='<p class="note err">Daftar stand belum diunduh (tombol "Data stand").</p>';
+ return h}
+function qHtml(it){const v=F.rec.ans[it.k];const nm='q_'+it.k;
+ if(it.tipe==='pilih')return '<div class="q"><span class="lb">'+esc(it.l)+'</span><div class="opts">'+it.o.map(o=>'<label><input type="radio" name="'+nm+'" value="'+esc(o)+'"'+(v===o?' checked':'')+'>'+esc(o)+'</label>').join('')+'</div></div>';
+ if(it.tipe==='multi'){const a=Array.isArray(v)?v:[];return '<div class="q"><span class="lb">'+esc(it.l)+' <span class="note">(boleh lebih dari satu)</span></span><div class="opts">'+it.o.map(o=>'<label><input type="checkbox" name="'+nm+'" value="'+esc(o)+'"'+(a.includes(o)?' checked':'')+'>'+esc(o)+'</label>').join('')+'</div></div>'}
+ if(it.tipe==='angka')return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><div class="num"><input class="in" id="'+nm+'" name="'+nm+'" type="number" inputmode="decimal" step="any" value="'+esc(v??'')+'"><span>'+esc(it.u||'')+'</span></div></div>';
+ if(it.tipe==='teks')return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><input class="in" id="'+nm+'" name="'+nm+'" value="'+esc(v??'')+'"></div>';
+ return '<div class="q"><label for="'+nm+'">'+esc(it.l)+'</label><textarea id="'+nm+'" name="'+nm+'">'+esc(v??'')+'</textarea></div>'}
+function fotoHtml(g){const fs=F.rec.foto.filter(f=>f.g===g.k);
+ return '<div class="q"><span class="lb">'+esc(g.l)+' <span class="note">('+fs.length+'/'+g.max+')</span></span><div class="ph">'+fs.map(f=>'<figure><img src="'+(F.full[f.n]||f.thumb)+'" alt=""><figcaption><input class="in" data-cap="'+esc(f.n)+'" placeholder="Keterangan" value="'+esc(f.cap||'')+'"></figcaption><button type="button" data-delf="'+esc(f.n)+'">Hapus</button></figure>').join('')+
+  (fs.length<g.max?'<label class="addph">+ Ambil / pilih foto<input type="file" accept="image/*" data-addf="'+g.k+'" multiple></label>':'')+'</div></div>'}
+function formView(q){SCR='form';F=q;const r=F.rec;$('fbar').hidden=false;
+ let h='<button class="btn" type="button" id="homeBtn">← Daftar laporan</button><p class="note">Tersimpan otomatis di HP ini. Tanpa sinyal pun bisa diisi.</p>'+
+ '<div class="card"><h3>Stand & kunjungan</h3><div id="standBox">'+standSel()+'</div>'+
+ '<div class="q"><label for="tglIn">Tanggal kunjungan</label><input class="in" type="date" id="tglIn" value="'+esc(r.tgl)+'" max="'+today()+'"></div>'+
+ '<div class="q"><label for="namaIn">Nama Supervisor</label><input class="in" id="namaIn" value="'+esc(r.nama)+'" autocomplete="name"></div>'+
+ '<div class="q"><span class="lb">Lokasi GPS</span><button class="btn" type="button" id="gpsBtn">Ambil GPS</button> <span class="note" id="gpsTxt">'+(r.gps?esc(r.gps.lat.toFixed(6)+', '+r.gps.lon.toFixed(6)+' (±'+Math.round(r.gps.acc)+' m)'):'Belum diambil')+'</span></div></div>';
+ for(const g of FORM)h+='<div class="card"><h3>'+esc(g.t)+'</h3>'+g.items.map(qHtml).join('')+'</div>';
+ h+='<div class="card"><h3>Foto</h3><div id="fotoBox">'+FOTO.map(fotoHtml).join('')+'</div><p class="note">Foto diperkecil otomatis agar cepat terkirim.</p></div><p class="note" id="fmsg"></p>';
+ $('main').innerHTML=h;scrollTo(0,0)}
+function readForm(){if(!F)return;const r=F.rec;const fm=$('main');
+ for(const g of FORM)for(const it of g.items){const nm='q_'+it.k;
+  if(it.tipe==='pilih'){const x=fm.querySelector('input[name="'+nm+'"]:checked');r.ans[it.k]=x?x.value:''}
+  else if(it.tipe==='multi')r.ans[it.k]=[...fm.querySelectorAll('input[name="'+nm+'"]:checked')].map(x=>x.value);
+  else{const x=$(nm);if(x)r.ans[it.k]=x.value.trim()}}
+ if($('tglIn'))r.tgl=$('tglIn').value;if($('namaIn'))r.nama=$('namaIn').value.trim();
+ fm.querySelectorAll('[data-cap]').forEach(x=>{const f=r.foto.find(f=>f.n===x.dataset.cap);if(f)f.cap=x.value.trim()})}
+let saveT=null;
+function autosave(){clearTimeout(saveT);saveT=setTimeout(async()=>{readForm();if(!F)return;if(!QUEUE.includes(F))QUEUE.unshift(F);try{await saveQueue()}catch(e){$('fmsg').innerHTML='<span class="err">HP penuh? Gagal menyimpan: '+esc(e.message)+'</span>'}},400)}
+/* Foto: perkecil ke 1600 px (dikirim) dan 200 px (pratinjau, ikut tersimpan di laporan) */
+function shrink(file,max,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Foto tidak terbaca'))};img.src=u})}
+async function addFotos(g,files){const G=FOTO.find(x=>x.k===g);readForm();
+ for(const f of files){if(F.rec.foto.filter(x=>x.g===g).length>=G.max)break;try{const full=await shrink(f,1600,.72),thumb=await shrink(f,200,.5);const n=g+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);F.full[n]=full;F.rec.foto.push({n,g,gl:G.l,cap:'',thumb})}catch(e){alert(e.message)}}
+ $('fotoBox').innerHTML=FOTO.map(fotoHtml).join('');autosave()}
+/* Ubah jawaban menjadi daftar label: jawaban apa adanya (inilah yang dikirim dan ditampilkan) */
+function buildItems(r){const out=[];for(const g of FORM)for(const it of g.items){let v=r.ans[it.k];if(Array.isArray(v))v=v.join(', ');v=String(v??'').trim();if(v&&it.tipe==='angka'&&it.u)v+=' '+it.u;out.push({g:g.t,k:it.k,l:it.l,v})}return out}
+async function finish(){readForm();const r=F.rec,m=[];if(!r.key)m.push('Pilih stand sampai kolom Stand');if(!r.tgl)m.push('Isi tanggal kunjungan');if(!r.nama)m.push('Isi nama Supervisor');
+ if(m.length){$('fmsg').innerHTML='<span class="err">'+m.map(esc).join('<br>')+'</span>';$('fmsg').scrollIntoView({block:'center'});return}
+ localStorage.setItem('sv_nama',r.nama);r.items=buildItems(r);r.dibuat=new Date().toISOString();F.st='antri';if(!QUEUE.includes(F))QUEUE.unshift(F);await saveQueue();homeView();sendAll()}
+
+/* ---------- Kirim ke server ---------- */
+let sending=false;
+async function sendAll(){if(sending||!navigator.onLine)return;const s=getSession();if(!s||!s.token)return;sending=true;const msg=t=>{const e=$('sendMsg');if(e)e.innerHTML=t};
+ try{for(const q of QUEUE.filter(x=>x.st==='antri')){const r=q.rec;
+   for(const f of r.foto){if(f.fid)continue;msg('Mengirim foto '+(r.foto.indexOf(f)+1)+'/'+r.foto.length+' · Comp '+esc(r.c)+' '+esc(r.s)+'…');
+    const j=await api({a:'svfoto_up',token:s.token,rid:r.id,n:f.n,data:String(q.full[f.n]||'').split(',')[1]||''});f.fid=j.fid;await saveQueue()}
+   msg('Mengirim laporan…');const rec={id:r.id,key:r.key,unit:unitId(r),w:r.w,wn:r.wn,u:r.u,un:r.un,b:r.b,bn:r.bn,c:r.c,s:r.s,tgl:r.tgl,nama:r.nama,login:r.login,gps:r.gps,dibuat:r.dibuat,items:r.items,foto:r.foto.map(f=>({n:f.n,g:f.gl,cap:f.cap,fid:f.fid,thumb:f.thumb}))};
+   await api({a:'svput',token:s.token,rec});q.st='terkirim';q.sent=Date.now();q.full={};await saveQueue()}
+  msg('<span class="ok">Semua laporan terkirim.</span>')}
+ catch(e){msg('<span class="err">Belum terkirim: '+esc(e.message)+'</span>'+(/masuk/i.test(e.message)?' <button class="btn" type="button" id="reBtn">Masuk lagi</button>':''))}
+ finally{sending=false;if(SCR==='home')homeView();else meta()}}
+
+/* ---------- Lihat laporan terkirim (hanya baca) ---------- */
+function repHtml(r){let h='<div class="svr"><b>'+esc(fdv(r.tgl))+'</b> · '+esc(r.nama||'')+'<br><span class="note">Comp '+esc(r.c)+' · '+esc(r.s)+(r.gps?' · GPS '+esc(r.gps.lat.toFixed(6)+', '+r.gps.lon.toFixed(6)):'')+'</span>';let g0='';
+ for(const it of r.items||[]){if(it.g!==g0){h+=(g0?'</table>':'')+'<h4>'+esc(it.g)+'</h4><table>';g0=it.g}h+='<tr><td>'+esc(it.l)+'</td><td>'+esc(it.v||'—')+'</td></tr>'}
+ if(g0)h+='</table>';const fs=r.foto||[];
+ for(const G of [...new Set(fs.map(f=>f.gl||f.g))])h+='<h4>'+esc(G)+'</h4><div class="ph">'+fs.filter(f=>(f.gl||f.g)===G).map(f=>'<figure><img src="'+f.thumb+'" alt="" data-big="'+esc(f.n)+'"><figcaption class="note">'+esc(f.cap||'')+'</figcaption></figure>').join('')+'</div>';
+ return h+'</div>'}
+function sentView(q){SCR='sent';F=null;$('fbar').hidden=true;$('main').innerHTML='<button class="btn" type="button" id="homeBtn">← Daftar laporan</button><p class="note">Laporan ini sudah terkirim dan tidak bisa diubah. Tampilannya sama dengan yang dilihat di Riwayat Stand.</p>'+repHtml(q.rec);VIEW=q}
+let VIEW=null;
+
+/* ---------- Event ---------- */
+const main=$('main');
+main.addEventListener('click',async e=>{const t=e.target,id=t.id;
+ const qb=t.closest('[data-q]');if(qb){const q=QUEUE.find(x=>x.id===qb.dataset.q);if(!q)return;if(q.st==='terkirim')sentView(q);else{if(q.st==='antri')q.st='draf';q.full=q.full||{};formView(q)}return}
+ const df=t.closest('[data-delf]');if(df){readForm();const n=df.dataset.delf;F.rec.foto=F.rec.foto.filter(f=>f.n!==n);delete F.full[n];$('fotoBox').innerHTML=FOTO.map(fotoHtml).join('');autosave();return}
+ const bg=t.closest('[data-big]');if(bg&&VIEW){const f=VIEW.rec.foto.find(x=>x.n===bg.dataset.big);$('bigImg').src=(VIEW.full&&VIEW.full[f.n])||f.thumb;{const dl=$('imgDlg');if(dl.showModal)dl.showModal();else dl.setAttribute('open','')}
+  if(f.fid&&navigator.onLine){try{const j=await api({a:'svfoto_get',token:getSession().token,fid:f.fid});if(j.data)$('bigImg').src='data:image/jpeg;base64,'+j.data}catch(e){}}return}
+ if(id==='newBtn'){formView({id:'',st:'draf',rec:newRec(),full:{}});F.id=F.rec.id}
+ else if(id==='homeBtn'){if(F){readForm();await saveQueue().catch(()=>{})}homeView()}
+ else if(id==='chkBtn')checkServer();else if(id==='dlBtn')download();else if(id==='sendBtn')sendAll();
+ else if(id==='outBtn'||id==='reBtn'){clearSession();showLogin()}
+ else if(id==='gpsBtn'){if(!navigator.geolocation){$('gpsTxt').textContent='GPS tidak tersedia';return}$('gpsTxt').textContent='Mencari sinyal GPS…';
+  navigator.geolocation.getCurrentPosition(p=>{F.rec.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};$('gpsTxt').textContent=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)';autosave()},err=>{$('gpsTxt').textContent='Gagal: '+err.message},{enableHighAccuracy:true,timeout:60000,maximumAge:0})}});
+main.addEventListener('change',e=>{const t=e.target;if(!F)return;
+ if(t.dataset.addf){addFotos(t.dataset.addf,[...t.files]);return}
+ const lv={pw:['w','wn'],pu:['u','un'],pb:['b','bn'],pc:['c'],ps:['s']}[t.id];
+ if(lv){readForm();const r=F.rec,order=['pw','pu','pb','pc','ps'],ks={pw:'w',pu:'u',pb:'b',pc:'c',ps:'s'};r[ks[t.id]]=t.value;order.slice(order.indexOf(t.id)+1).forEach(x=>r[ks[x]]='');
+  const st=STANDS.find(x=>x.w===r.w&&(!r.u||x.u===r.u)&&(!r.b||x.b===r.b));r.wn=st?st.wn:'';r.un=r.u&&st?st.un:'';r.bn=r.b&&st?st.bn:'';
+  const full=STANDS.find(x=>x.w===r.w&&x.u===r.u&&x.b===r.b&&x.c===r.c&&x.s===r.s);r.key=full?full.key:'';$('standBox').innerHTML=standSel()}
+ autosave()});
+main.addEventListener('input',()=>{if(F)autosave()});
+$('draftBtn').addEventListener('click',async()=>{readForm();F.st='draf';if(!QUEUE.includes(F))QUEUE.unshift(F);await saveQueue();homeView()});
+$('doneBtn').addEventListener('click',finish);
+$('dataBtn').addEventListener('click',async()=>{if(F){readForm();await saveQueue().catch(()=>{})}dataView()});
+window.addEventListener('online',()=>{meta();sendAll()});window.addEventListener('offline',meta);
+function showLogin(){$('app').hidden=true;$('login').hidden=false;$('lmsg').textContent=''}
+async function showApp(){$('login').hidden=true;$('app').hidden=false;await loadStands();await loadQueue();homeView();sendAll()}
+$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lmsg').textContent='…';try{await login($('lid').value.trim(),$('lpw').value);$('lpw').value='';showApp()}catch(err){$('lmsg').textContent=err.message}});
+if(getSession())showApp();else showLogin();
+if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!F){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>g.update()).catch(()=>{})}
+}
+</script>
+</body>
+</html>
