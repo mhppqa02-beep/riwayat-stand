@@ -109,18 +109,19 @@ const mdInfoTxt=()=>MDINFO?MDINFO.stands+' stand dari '+MDINFO.units+' unit · d
 async function mdLoad(){try{MDINFO=(await idbGet('mdinfo'))||null}catch(e){MDINFO=null}}
 async function mdDownload(){const s=getSession(),m=$('mdMsg');if(!navigator.onLine){m.innerHTML='<span class="err">Perlu sinyal untuk mengunduh.</span>';return}
  try{const ix=(await api({a:'index',token:s.token})).index;if(!ix||!ix.chunks)throw new Error('Server belum punya data MD');
-  const per={},opt={bibit:new Set(),soil:new Set(),sp:new Set()};let n=0;
+  const per={},opt={bibit:new Set(),soil:new Set(),sp:new Set()};let n=0;const CN={bibit:{},soil:{},sp:{}};[['bibit',BIBIT],['soil',SOIL],['sp',SPECIES]].forEach(([k,l])=>l.forEach(v=>CN[k][ckey(v)]=v));const canon=(k,v)=>{if(!v)return v;const q=ckey(v);return CN[k][q]||(CN[k][q]=v)};
   for(let i=0;i<ix.chunks.length;i++){m.textContent='Mengunduh '+(i+1)+'/'+ix.chunks.length+'…';const j=await api({a:'get',token:s.token,id:ix.chunks[i].id});if(!j.rows)throw new Error('Data rusak: '+ix.chunks[i].id);
    const c={};j.cols.forEach((k,x)=>c[k]=x);const g=k=>row=>c[k]==null?'':String(row[c[k]]??'').trim();
    for(const row of j.rows){const o={w:g('w')(row),u:g('u')(row),b:g('b')(row),c:g('c')(row),s:g('s')(row)};if(!['w','u','b','c','s'].every(k=>np(o[k],k)))continue;
     const un=unitId(o),key=standKey(o),x={umur:g('umur')(row),luas:g('luas')(row),sp:g('sp')(row),bibit:String(g('bibit')(row)||'').replace(/\s+/g,' ').trim(),soil:g('soil')(row),bapT:isoDate(g('bapT')(row))||'',tgl:isoDate(g('tgl')(row))||''};
-    ['bibit','soil','sp'].forEach(k=>{if(x[k])opt[k].add(x[k])});((per[un]=per[un]||{})[key]=per[un][key]||[]).push(x);n++}}
+    ['bibit','soil','sp'].forEach(k=>{x[k]=canon(k,x[k]);if(x[k])opt[k].add(x[k])});((per[un]=per[un]||{})[key]=per[un][key]||[]).push(x);n++}}
   let st=0;for(const un in per){for(const k in per[un]){per[un][k].sort((a,b)=>b.tgl.localeCompare(a.tgl));st++}}
   for(const k of await idbKeys())if(String(k).startsWith('md:'))await idbDel(k);for(const un in per)await idbSet('md:'+un,per[un]);
   MDINFO={at:Date.now(),units:Object.keys(per).length,stands:st,rows:n,opt:{bibit:[...opt.bibit].sort(),soil:[...opt.soil].sort(),sp:[...opt.sp].sort()}};await idbSet('mdinfo',MDINFO);m.innerHTML='<span class="ok">Tersimpan. </span>'+esc(mdInfoTxt())}
  catch(e){m.innerHTML='<span class="err">Gagal: '+esc(e.message)+'</span>'}}
 /* Isi otomatis dari MD: hanya bila umur bukan 2 bulan dan stand ada di MD */
-function setAns(it,v){const el=$('q_'+it.k);if(!el)return;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}el.value=v;F.rec.ans[it.k]=v}
+const ckey=v=>String(v??'').replace(/\s+/g,'').toUpperCase();
+function setAns(it,v){const el=$('q_'+it.k);if(!el)return;if(el.tagName==='SELECT'){const m=[...el.options].find(o=>o.value&&ckey(o.value)===ckey(v));if(m)v=m.value}if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}el.value=v;F.rec.ans[it.k]=v}
 async function mdFill(){if(!F)return;readForm();const r=F.rec,um=r.ans.umur,box=$('mdNote');if(!box)return;
  if(!um){box.innerHTML='';return}
  if(um==='2'){box.innerHTML='<span class="note">Umur 2 bulan: semua data stand diisi manual.</span>';return}
@@ -154,7 +155,7 @@ function namaHtml(){const r=F.rec,L=SUPERVISOR[r.w]||[...new Set(Object.values(S
 const locTxt=r=>{if(!r.w)return 'Wilayah/Unit/Block belum dipilih';setNames(r);return 'Wil '+np(r.w,'w')+' '+(r.wn||'')+' › Unit '+np(r.u,'u')+' '+(r.un||'')+' › Block '+np(r.b,'b')+' '+(r.bn||'')};
 function setNames(r){const W=DAFTAR.find(x=>x.w===r.w),U=W&&W.unit.find(x=>x.u===r.u),B=U&&U.block.find(x=>x.b===r.b);r.wn=W?W.wn:'';r.un=U?U.un:'';r.bn=B?B.bn:''}
 function kodeHtml(){const r=F.rec,ok=['w','u','b','c','s'].every(k=>np(r[k],k));if(r.w)setNames(r);return ok?'Kode stand: <b>'+esc(standKey(r))+'</b><br>'+esc(locTxt(r))+' › Comp '+esc(np(r.c,'c'))+' · '+esc(np(r.s,'s'))+'<br><span class="note">Harus sama dengan kode di Riwayat Stand (Wilayah-Unit-Block-Comp-Stand).</span>':'<span class="note">Isi Wilayah, Unit, Block, Comp dan Stand.</span>'}
-function ddOpts(it,v){const ex=it.opt&&MDINFO&&MDINFO.opt?MDINFO.opt[it.opt]||[]:[],seen=new Set(),out=[];for(const o of [...it.o,...ex,...(v?[v]:[])]){const k=String(o).replace(/\s+/g,'').toUpperCase();if(!k||seen.has(k))continue;seen.add(k);out.push(o)}return out}
+function ddOpts(it,v){const ex=it.opt&&MDINFO&&MDINFO.opt?MDINFO.opt[it.opt]||[]:[],seen=new Set(),out=[];for(const o of [...it.o,...ex,...(v?[v]:[])]){const k=ckey(o);if(!k||seen.has(k))continue;seen.add(k);out.push(o)}return out}
 function detItems(it,sel){const out=[];it.o.forEach((o,i)=>{if((it.none||[]).includes(o)||!sel.includes(o))return;it.det.forEach(d=>out.push({...d,k:it.k+'_'+i+'_'+d.k,of:o}))});return out}
 function detHtml(it){const sel=Array.isArray(F.rec.ans[it.k])?F.rec.ans[it.k]:[];let h='',o0=null;for(const d of detItems(it,sel)){if(d.of!==o0){h+=(o0!==null?'</div>':'')+'<div class="det"><b>'+esc(d.of)+'</b>';o0=d.of}h+=qHtml(d)}return h+(o0!==null?'</div>':'')}
 function mddHtml(it){const a=Array.isArray(F.rec.ans[it.k])?F.rec.ans[it.k]:[];return '<label for="q_'+it.k+'">'+esc(it.l)+' <span class="note">(boleh lebih dari satu)</span></label><select id="q_'+it.k+'" data-mdd="'+esc(it.k)+'">'+selO('+ Tambah dari daftar',it.o.filter(o=>!a.includes(o)).map(o=>[o,o]),'')+'</select><div class="opts" style="margin-top:6px">'+a.map(o=>'<label style="background:var(--a);border-color:var(--a);color:#fff">'+esc(o)+'<button type="button" class="x" data-mddx="'+esc(it.k)+'" data-v="'+esc(o)+'" aria-label="Hapus '+esc(o)+'">×</button></label>').join('')+'</div>'}
